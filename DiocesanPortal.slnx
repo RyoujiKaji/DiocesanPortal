@@ -1,5 +1,8 @@
 <Solution>
   <Project Path="Contracts/Contracts.csproj" />
+  <Project Path="docker-compose.dcproj">
+    <Build />
+  </Project>
   <Project Path="EventService/EventService.csproj" />
   <Project Path="Gateway/Gateway.csproj" />
   <Project Path="NotificationService/NotificationService.csproj" />

@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="Contracts/Contracts.csproj" />
+  <Project Path="EventService/EventService.csproj" />
+  <Project Path="Gateway/Gateway.csproj" />
+  <Project Path="NotificationService/NotificationService.csproj" />
+  <Project Path="UserService/UserService.csproj" />
+  <Project Path="VolunteerService/VolunteerService.csproj" />
+</Solution>

@@ -28,8 +28,6 @@ services:
       - rabbitmq_data:/var/lib/rabbitmq
     ports:
       - "5672:5672"
-      # Management UI (15672) — только для локальной проверки,
-      # в продакшене не публикуется наружу.
       - "15672:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "check_running"]
@@ -42,8 +40,8 @@ services:
     container_name: diocesan_mailpit
     restart: unless-stopped
     ports:
-      - "1025:1025" # SMTP
-      - "8025:8025" # Web UI
+      - "1025:1025"
+      - "8025:8025"
 
   userservice:
     build:
@@ -65,12 +63,6 @@ services:
       RabbitMQ__Password: guest
     ports:
       - "5001:8080"
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/ || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 30s
 
   eventservice:
     build:
@@ -92,12 +84,6 @@ services:
       RabbitMQ__Password: guest
     ports:
       - "5002:8080"
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/ || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 30s
 
   volunteerservice:
     build:
@@ -119,12 +105,6 @@ services:
       RabbitMQ__Password: guest
     ports:
       - "5003:8080"
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/ || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 30s
 
   notificationservice:
     build:
@@ -149,12 +129,6 @@ services:
       Smtp__UseSsl: "false"
     ports:
       - "5004:8080"
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/ || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 30s
 
   gateway:
     build:
@@ -164,21 +138,15 @@ services:
     restart: unless-stopped
     depends_on:
       userservice:
-        condition: service_healthy
+        condition: service_started
       eventservice:
-        condition: service_healthy
+        condition: service_started
       volunteerservice:
-        condition: service_healthy
+        condition: service_started
     environment:
       ASPNETCORE_URLS: http://+:8080
     ports:
       - "5000:8080"
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/ || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 30s
 
 volumes:
   postgres_data:

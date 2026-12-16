@@ -34,6 +34,14 @@ builder.Services.AddScoped<IUserSeeder, UserSeeder>();
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, global::UserService.Services.UserService>();
+builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+
+// Create RSA key provider early and register as Singleton instances
+// (RSA instance lives for app lifetime, never disposed)
+var jwtKeyProvider = new JwtKeyProvider(builder.Configuration);
+var rsaSigningKey = jwtKeyProvider.SigningKey;
+builder.Services.AddSingleton(jwtKeyProvider);
+builder.Services.AddSingleton<RsaSecurityKey>(rsaSigningKey);
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 
@@ -49,7 +57,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuerSigningKey = true,
             ValidIssuer = jwtSettings.Issuer,
             ValidAudience = jwtSettings.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwtSettings.Key)),
+            IssuerSigningKey = rsaSigningKey,
         };
     });
 

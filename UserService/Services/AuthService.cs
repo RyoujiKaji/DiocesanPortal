@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using MassTransit;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using UserService.Common;
 using UserService.Contracts.Requests;
 using UserService.Contracts.Responses;
@@ -14,13 +13,6 @@ using UserService.Events;
 
 namespace UserService.Services
 {
-    public class JwtSettings
-    {
-        public string Key { get; set; } = null!;
-        public string Issuer { get; set; } = null!;
-        public string Audience { get; set; } = null!;
-    }
-
     public class AuthResult
     {
         public UserDto UserDto { get; set; } = null!;
@@ -32,13 +24,12 @@ namespace UserService.Services
     public class AuthService : IAuthService
     {
         private const int RefreshTokenDays = 7;
-        private const int AccessTokenMinutes = 15;
 
         private readonly IUserRepository _userRepository;
         private readonly IRefreshSessionRepository _refreshSessionRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IPasswordHasher _passwordHasher;
-        private readonly JwtSettings _jwtSettings;
+        private readonly IJwtTokenGenerator _jwtTokenGenerator;
         private readonly ILogger<AuthService> _logger;
         private readonly IPublishEndpoint? _publishEndpoint;
 
@@ -47,7 +38,7 @@ namespace UserService.Services
             IRefreshSessionRepository refreshSessionRepository,
             IUnitOfWork unitOfWork,
             IPasswordHasher passwordHasher,
-            IOptions<JwtSettings> jwtSettings,
+            IJwtTokenGenerator jwtTokenGenerator,
             ILogger<AuthService> logger,
             IPublishEndpoint? publishEndpoint = null)
         {
@@ -55,7 +46,7 @@ namespace UserService.Services
             _refreshSessionRepository = refreshSessionRepository;
             _unitOfWork = unitOfWork;
             _passwordHasher = passwordHasher;
-            _jwtSettings = jwtSettings.Value;
+            _jwtTokenGenerator = jwtTokenGenerator;
             _logger = logger;
             _publishEndpoint = publishEndpoint;
         }
@@ -131,7 +122,7 @@ namespace UserService.Services
 
                 await PublishUserChangedAsync(user, cancellationToken);
 
-                var (accessToken, expiresAt) = GenerateAccessToken(user);
+                var (accessToken, expiresAt) = _jwtTokenGenerator.GenerateAccessToken(user);
 
                 return new AuthResult
                 {
@@ -182,7 +173,7 @@ namespace UserService.Services
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            var (accessToken, expiresAt) = GenerateAccessToken(user);
+            var (accessToken, expiresAt) = _jwtTokenGenerator.GenerateAccessToken(user);
 
             return new AuthResult
             {
@@ -215,7 +206,7 @@ namespace UserService.Services
                 throw new AppException(403, "USER_ARCHIVED", "The user account is archived");
             }
 
-            var (accessToken, expiresAt) = GenerateAccessToken(session.User);
+            var (accessToken, expiresAt) = _jwtTokenGenerator.GenerateAccessToken(session.User);
             return (accessToken, expiresAt);
         }
 
@@ -343,38 +334,6 @@ namespace UserService.Services
             }
 
             return age;
-        }
-
-        private (string AccessToken, DateTimeOffset ExpiresAt) GenerateAccessToken(BaseUser user)
-        {
-            var key = Encoding.UTF8.GetBytes(_jwtSettings.Key);
-            var signingCredentials = new Microsoft.IdentityModel.Tokens.SigningCredentials(
-                new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(key),
-                Microsoft.IdentityModel.Tokens.SecurityAlgorithms.HmacSha256Signature);
-
-            var expiresAt = DateTimeOffset.UtcNow.AddMinutes(AccessTokenMinutes);
-
-            var claims = new[]
-            {
-                new System.Security.Claims.Claim("sub", user.Id),
-                new System.Security.Claims.Claim("role", user.Role.ToString().ToLowerInvariant()),
-                new System.Security.Claims.Claim("email", user.Email),
-                new System.Security.Claims.Claim("name", user.FullName),
-            };
-
-            var tokenDescriptor = new Microsoft.IdentityModel.Tokens.SecurityTokenDescriptor
-            {
-                Subject = new System.Security.Claims.ClaimsIdentity(claims),
-                Expires = expiresAt.UtcDateTime,
-                Issuer = _jwtSettings.Issuer,
-                Audience = _jwtSettings.Audience,
-                SigningCredentials = signingCredentials,
-            };
-
-            var tokenHandler = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
-            var token = tokenHandler.CreateToken(tokenDescriptor);
-
-            return (tokenHandler.WriteToken(token), expiresAt);
         }
 
         public static UserDto MapToDto(BaseUser user)

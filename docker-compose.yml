@@ -153,7 +153,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
-      Jwt__PublicKey: "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx9aCi0dgpvEvoazcFf8h\nBXpUq4KpUXF5niZNhAQ+UOx+HE9ehtnIRRSFpRhArxaMte+4wuZDPBx97OT12ubJ\nWpomNNnGAKaLedISFCBtGadBDWYZnIRCRRfZGV4YjHqkj6slIcfWRxS1MtiqdFZ8\nnng2cPueXyQVkLNSNjjI+D2bxP/ebMrO6+IkXVn7XtcpBYIHz2qNi1eGyfB1xl28\ndymkOWWFuaweC1SlOltV+NMZTEjL8agl7zSZMYMEga7PAhzA26aIlfHTpZyNd+p\njkWqw8JC7YKuvjEF+CE7iaFj4XTLnZ6ztJojQlm5dZesUArwq2kUlqa9R1wE9IJu\nrQIDAQAB\n-----END PUBLIC KEY-----"
+      Jwt__PublicKeyPath: /app/jwt_public_dev.pem
       Jwt__Issuer: user-service
       Jwt__Audience: diocesan-portal
     ports:

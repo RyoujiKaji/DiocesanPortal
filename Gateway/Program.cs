@@ -2,17 +2,12 @@ using Gateway.Middleware;
 using Gateway.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
-using Ocelot.DependencyInjection;
-using Ocelot.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add Ocelot configuration from ocelot.json
-builder.Configuration.AddJsonFile("ocelot.json", optional: false, reloadOnChange: true);
-
 // Add services to the container.
 builder.Services.AddControllers();
-builder.Services.AddOcelot();
+builder.Services.AddHttpClient();
 
 // Register RSA validation key provider as Singleton
 var jwtKeyProvider = new Gateway.Services.JwtKeyProvider(builder.Configuration);
@@ -53,13 +48,14 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 
-// JwtHeadersMiddleware must run BEFORE UseOcelot to strip client headers and inject trusted ones
-app.UseMiddleware<JwtHeadersMiddleware>();
+// JwtHeadersMiddleware validates JWT and injects X-User-Id / X-Role headers
+app.UseMiddleware<JwtHeadersMiddleware>(jwtIssuer, jwtAudience);
 
 app.UseAuthorization();
 
-app.MapControllers();
+// ProxyMiddleware forwards requests to the UserService
+app.UseMiddleware<ProxyMiddleware>();
 
-await app.UseOcelot();
+app.MapControllers();
 
 app.Run();

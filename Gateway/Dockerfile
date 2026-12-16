@@ -27,4 +27,5 @@ RUN dotnet publish "./Gateway.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+COPY jwt_public_dev.pem /app/jwt_public_dev.pem
 ENTRYPOINT ["dotnet", "Gateway.dll"]

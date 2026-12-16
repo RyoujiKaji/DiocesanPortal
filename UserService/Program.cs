@@ -79,6 +79,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
+        options.JsonSerializerOptions.Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
         options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(
             System.Text.Json.JsonNamingPolicy.SnakeCaseLower));
         options.JsonSerializerOptions.Converters.Add(new StaffPositionJsonConverter());
@@ -98,6 +99,22 @@ if (app.Environment.IsDevelopment())
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Populate X-User-Id and X-Role headers from validated JWT claims
+// so controllers can read them via HttpContextAuthExtensions
+app.Use(async (context, next) =>
+{
+    if (context.User?.Identity?.IsAuthenticated == true)
+    {
+        var sub = context.User.FindFirst("sub")?.Value;
+        var role = context.User.FindFirst("role")?.Value;
+        if (!string.IsNullOrEmpty(sub))
+            context.Request.Headers["X-User-Id"] = sub;
+        if (!string.IsNullOrEmpty(role))
+            context.Request.Headers["X-Role"] = role;
+    }
+    await next();
+});
 
 app.MapControllers();
 

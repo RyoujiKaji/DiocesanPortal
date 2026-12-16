@@ -41,6 +41,8 @@ namespace Gateway.Middleware
             var path = context.Request.Path.Value ?? string.Empty;
             var method = context.Request.Method;
 
+            Console.WriteLine($"[JWT] InvokeAsync: {method} {path}");
+
             // Always strip client-supplied X-User-Id and X-Role to prevent spoofing
             context.Request.Headers.Remove("X-User-Id");
             context.Request.Headers.Remove("X-Role");
@@ -70,6 +72,8 @@ namespace Gateway.Middleware
 
             var token = authHeader.Substring("Bearer ".Length).Trim();
 
+            Console.WriteLine($"[JWT] Validating token for path={path}, issuer={_issuer}, audience={_audience}");
+
             try
             {
                 var tokenHandler = new JwtSecurityTokenHandler();
@@ -86,8 +90,11 @@ namespace Gateway.Middleware
 
                 var principal = tokenHandler.ValidateToken(token, validationParameters, out _);
 
-                var subClaim = principal.Claims.FirstOrDefault(c => c.Type == "sub");
-                var roleClaim = principal.Claims.FirstOrDefault(c => c.Type == "role");
+                var subClaim = principal.Claims.FirstOrDefault(c => c.Type == "sub" || c.Type == System.Security.Claims.ClaimTypes.NameIdentifier);
+                var roleClaim = principal.Claims.FirstOrDefault(c => c.Type == "role" || c.Type == System.Security.Claims.ClaimTypes.Role);
+
+                Console.WriteLine($"[JWT] Token validated. subClaim={subClaim?.Value ?? "null"}, roleClaim={roleClaim?.Value ?? "null"}");
+                Console.WriteLine($"[JWT] All claims: {string.Join(", ", principal.Claims.Select(c => $"{c.Type}={c.Value}"))}");
 
                 if (subClaim != null)
                 {
@@ -101,8 +108,9 @@ namespace Gateway.Middleware
 
                 await _next(context);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                Console.WriteLine($"[JWT] Token validation failed: {ex.Message}");
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 context.Response.ContentType = "application/problem+json";
                 await context.Response.WriteAsync("{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.2\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Invalid or expired token\",\"code\":\"INVALID_TOKEN\"}");

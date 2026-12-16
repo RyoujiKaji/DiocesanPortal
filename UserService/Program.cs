@@ -57,11 +57,11 @@ builder.Services.AddMassTransit(x =>
 {
     x.UsingRabbitMq((context, cfg) =>
     {
-        var host = builder.Configuration["MassTransit:Host"] ?? "localhost";
-        var port = int.Parse(builder.Configuration["MassTransit:Port"] ?? "5672");
-        var username = builder.Configuration["MassTransit:Username"] ?? "guest";
-        var password = builder.Configuration["MassTransit:Password"] ?? "guest";
-        var vhost = builder.Configuration["MassTransit:VirtualHost"] ?? "/";
+        var host = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
+        var port = int.Parse(builder.Configuration["RabbitMQ:Port"] ?? "5672");
+        var username = builder.Configuration["RabbitMQ:Username"] ?? "guest";
+        var password = builder.Configuration["RabbitMQ:Password"] ?? "guest";
+        var vhost = builder.Configuration["RabbitMQ:VirtualHost"] ?? "/";
 
         cfg.Host($"rabbitmq://{username}:{password}@{host}:{port}/{vhost}");
     });

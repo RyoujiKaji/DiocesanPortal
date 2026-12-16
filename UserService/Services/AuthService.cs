@@ -114,6 +114,7 @@ namespace UserService.Services
                 }
 
                 await _userRepository.AddAsync(user, cancellationToken);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
 
                 var refreshToken = GenerateRefreshToken();
                 var tokenHash = ComputeSha256Hash(refreshToken);
@@ -125,6 +126,7 @@ namespace UserService.Services
                 };
                 await _refreshSessionRepository.AddAsync(session, cancellationToken);
 
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
                 await _unitOfWork.CommitTransactionAsync(cancellationToken);
 
                 await PublishUserChangedAsync(user, cancellationToken);

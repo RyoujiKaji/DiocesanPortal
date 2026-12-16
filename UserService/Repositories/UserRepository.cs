@@ -68,27 +68,16 @@ namespace UserService.Data.Repositories
                 .FirstOrDefaultAsync(p => p.Id == userId, cancellationToken)
                 ?? throw new InvalidOperationException($"Participant with id '{userId}' not found.");
 
-            using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-            try
-            {
-                await _context.Database.ExecuteSqlInterpolatedAsync($"""
-                    DELETE FROM participants WHERE id = {userId};
+            await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                DELETE FROM participants WHERE id = {userId};
 
-                    INSERT INTO volunteers (id, parish_or_school, status, dobro_ru_id)
-                    VALUES ({userId}, {participant.ParishOrSchool}, {participant.Status.ToString()}, {dobroRuId});
+                INSERT INTO volunteers (id, parish_or_school, status, dobro_ru_id)
+                VALUES ({userId}, {participant.ParishOrSchool}, {participant.Status.ToString()}, {dobroRuId});
 
-                    UPDATE users
-                    SET role = 'Volunteer', updated_at = {DateTimeOffset.UtcNow}
-                    WHERE id = {userId};
-                    """, cancellationToken);
-
-                await transaction.CommitAsync(cancellationToken);
-            }
-            catch
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                throw;
-            }
+                UPDATE users
+                SET role = 'Volunteer', updated_at = {DateTimeOffset.UtcNow}
+                WHERE id = {userId};
+                """, cancellationToken);
 
             return await _context.Volunteers
                 .AsNoTracking()

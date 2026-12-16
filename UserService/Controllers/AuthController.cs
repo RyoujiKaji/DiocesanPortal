@@ -119,7 +119,7 @@ namespace UserService.Controllers
 
             Response.Cookies.Delete("refresh_token", new CookieOptions
             {
-                Path = "/api/v1/auth",
+                Path = "/auth",
                 SameSite = SameSiteMode.Lax,
                 Secure = Request.Scheme == "https",
             });
@@ -133,7 +133,7 @@ namespace UserService.Controllers
             {
                 HttpOnly = true,
                 SameSite = SameSiteMode.Lax,
-                Path = "/api/v1/auth",
+                Path = "/auth",
                 Secure = Request.Scheme == "https",
                 Expires = DateTimeOffset.UtcNow.AddDays(7),
             });

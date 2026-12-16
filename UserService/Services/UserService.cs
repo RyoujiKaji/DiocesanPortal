@@ -141,6 +141,7 @@ namespace UserService.Services
                     await _userRepository.UpdateAsync(upgraded, cancellationToken);
                 }
 
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
                 await _unitOfWork.CommitTransactionAsync(cancellationToken);
 
                 var refreshed = await _userRepository.GetByIdAsync(userId, cancellationToken)

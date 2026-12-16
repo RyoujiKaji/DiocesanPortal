@@ -1,6 +1,70 @@
-@EventService_HostAddress = http://localhost:5240
+@host = http://localhost:5000
+@staffToken = <staff JWT>
+@participantToken = <participant JWT>
+@eventId = <event id>
+@slug = <event slug>
 
-GET {{EventService_HostAddress}}/weatherforecast/
+# Catalog: requires authentication (Gateway injects X-User-Id/X-Role)
+GET {{host}}/api/v1/events
+Authorization: Bearer {{staffToken}}
 Accept: application/json
+
+###
+
+# Public event by slug: anonymous
+GET {{host}}/api/v1/public/events/by-slug/{{slug}}
+Accept: application/json
+
+###
+
+# Create event (staff)
+POST {{host}}/api/v1/events
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{
+  "title": "Ёлка и Новый год",
+  "description": "Integration test event",
+  "startAt": "2027-01-01T10:00:00Z",
+  "endAt": "2027-01-01T12:00:00Z",
+  "format": "online",
+  "eventType": "meeting",
+  "requireParticipantModeration": false,
+  "location": "Moscow",
+  "participantLimit": 10,
+  "volunteerLimit": 5,
+  "volunteerRecruitmentOpen": true
+}
+
+###
+
+# Get event (authenticated)
+GET {{host}}/api/v1/events/{{eventId}}
+Authorization: Bearer {{staffToken}}
+Accept: application/json
+
+###
+
+# Seats left (authenticated)
+GET {{host}}/api/v1/events/{{eventId}}/seats-left
+Authorization: Bearer {{staffToken}}
+Accept: application/json
+
+###
+
+# Update event (staff, partial; slug is not changed)
+PATCH {{host}}/api/v1/events/{{eventId}}
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{
+  "title": "Ёлка и Новый год (updated)"
+}
+
+###
+
+# Delete event (staff)
+DELETE {{host}}/api/v1/events/{{eventId}}
+Authorization: Bearer {{staffToken}}
 
 ###

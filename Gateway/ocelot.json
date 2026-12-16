@@ -36,6 +36,13 @@
       "DownstreamHostAndPorts": [ { "Host": "eventservice", "Port": 8080 } ]
     },
     {
+      "UpstreamPathTemplate": "/api/v1/public/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/public/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "eventservice", "Port": 8080 } ]
+    },
+    {
       "UpstreamPathTemplate": "/api/v1/events/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
       "DownstreamPathTemplate": "/events/{everything}",

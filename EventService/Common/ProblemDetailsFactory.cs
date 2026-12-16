@@ -37,6 +37,7 @@ namespace EventService.Common
             401 => "Unauthorized",
             403 => "Forbidden",
             404 => "Not found",
+            409 => "Conflict",
             _ => "Error"
         };
     }

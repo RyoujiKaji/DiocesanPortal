@@ -1,6 +1,9 @@
+using Contracts.Events;
 using EventService.Common;
 using EventService.Data;
+using EventService.Events;
 using EventService.Services;
+using MassTransit;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +46,31 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 });
 
 builder.Services.AddScoped<IEventService, global::EventService.Services.EventService>();
+builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+builder.Services.AddHostedService<ReminderScheduler>();
+
+builder.Services.AddMassTransit(x =>
+{
+    x.AddConsumer<UserChangedConsumer>();
+
+    x.UsingRabbitMq((context, cfg) =>
+    {
+        var host = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
+        var port = int.Parse(builder.Configuration["RabbitMQ:Port"] ?? "5672");
+        var username = builder.Configuration["RabbitMQ:Username"] ?? "guest";
+        var password = builder.Configuration["RabbitMQ:Password"] ?? "guest";
+        var vhost = builder.Configuration["RabbitMQ:VirtualHost"] ?? "/";
+
+        cfg.Host($"rabbitmq://{username}:{password}@{host}:{port}/{vhost}");
+
+        cfg.ReceiveEndpoint("user-projection", e =>
+        {
+            e.PrefetchCount = 1;
+            e.UseMessageRetry(r => r.Interval(2, TimeSpan.FromSeconds(2)));
+            e.ConfigureConsumer<UserChangedConsumer>(context);
+        });
+    });
+});
 
 var app = builder.Build();
 

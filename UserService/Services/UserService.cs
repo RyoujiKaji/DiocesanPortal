@@ -9,7 +9,7 @@ using UserService.Contracts.Requests;
 using UserService.Contracts.Responses;
 using UserService.Data.Models;
 using UserService.Data.Repositories;
-using UserService.Events;
+using Contracts.Events;
 
 namespace UserService.Services
 {

@@ -1,24 +1,77 @@
 {
-  "Ocelot": {
-    "ReRoutes": [
-      {
-        "UpstreamPathTemplate": "/api/v1/auth/register",
-        "UpstreamHttpMethod": "Post",
-        "DownstreamPathTemplate": "/auth/register",
-        "DownstreamScheme": "http",
-        "DownstreamHost": "localhost",
-        "DownstreamPort": 5001
-      },
-      {
-        "UpstreamPathTemplate": "/{everything}",
-        "DownstreamPathTemplate": "/{everything}",
-        "DownstreamScheme": "http",
-        "DownstreamHost": "localhost",
-        "DownstreamPort": 5001
-      }
-    ],
-    "GlobalConfiguration": {
-      "RequestIdKey": "OcRequestId"
+  "Routes": [
+    {
+      "UpstreamPathTemplate": "/api/v1/auth",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/auth",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "userservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/auth/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/auth/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "userservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/users",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/users",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "userservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/users/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/users/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "userservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/events",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/events",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "eventservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/events/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/events/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "eventservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/volunteers",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/volunteers",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "volunteerservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/volunteers/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/volunteers/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "volunteerservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/notifications",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/notifications",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "notificationservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/notifications/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/notifications/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "notificationservice", "Port": 8080 } ]
     }
+  ],
+  "GlobalConfiguration": {
+    "RequestIdKey": "OcRequestId"
   }
 }

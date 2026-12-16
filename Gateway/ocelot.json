@@ -1,0 +1,104 @@
+{
+  "ReRoutes": [
+    {
+      "UpstreamPathTemplate": "/api/v1/auth/{everything}",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Patch", "Options" ],
+      "DownstreamPathTemplate": "/auth/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHost": "userservice",
+      "DownstreamPort": 8080
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/users",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Patch", "Options" ],
+      "DownstreamPathTemplate": "/users",
+      "DownstreamScheme": "http",
+      "DownstreamHost": "userservice",
+      "DownstreamPort": 8080
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/users/{everything}",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Patch", "Options" ],
+      "DownstreamPathTemplate": "/users/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHost": "userservice",
+      "DownstreamPort": 8080
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/public/{everything}",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Patch", "Options" ],
+      "DownstreamPathTemplate": "/public/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHost": "eventservice",
+      "DownstreamPort": 8080
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/events",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Patch", "Options" ],
+      "DownstreamPathTemplate": "/events",
+      "DownstreamScheme": "http",
+      "DownstreamHost": "eventservice",
+      "DownstreamPort": 8080
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/events/{everything}",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Patch", "Options" ],
+      "DownstreamPathTemplate": "/events/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHost": "eventservice",
+      "DownstreamPort": 8080
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/registrations",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Patch", "Options" ],
+      "DownstreamPathTemplate": "/registrations",
+      "DownstreamScheme": "http",
+      "DownstreamHost": "eventservice",
+      "DownstreamPort": 8080
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/registrations/{everything}",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Patch", "Options" ],
+      "DownstreamPathTemplate": "/registrations/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHost": "eventservice",
+      "DownstreamPort": 8080
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/volunteer/{everything}",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Patch", "Options" ],
+      "DownstreamPathTemplate": "/volunteer/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHost": "volunteerservice",
+      "DownstreamPort": 8080
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/rewards",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Patch", "Options" ],
+      "DownstreamPathTemplate": "/rewards",
+      "DownstreamScheme": "http",
+      "DownstreamHost": "volunteerservice",
+      "DownstreamPort": 8080
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/reward-requests",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Patch", "Options" ],
+      "DownstreamPathTemplate": "/reward-requests",
+      "DownstreamScheme": "http",
+      "DownstreamHost": "volunteerservice",
+      "DownstreamPort": 8080
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/reward-requests/{everything}",
+      "UpstreamHttpMethod": [ "Get", "Post", "Put", "Delete", "Patch", "Options" ],
+      "DownstreamPathTemplate": "/reward-requests/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHost": "volunteerservice",
+      "DownstreamPort": 8080
+    }
+  ],
+  "GlobalConfiguration": {
+    "RequestIdKey": "OcRequestId",
+    "AdministrationPath": "/admin"
+  }
+}

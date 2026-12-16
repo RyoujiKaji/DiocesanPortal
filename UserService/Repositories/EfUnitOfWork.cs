@@ -71,6 +71,16 @@ namespace UserService.Data.Repositories
             _context.Dispose();
         }
 
+        public void Dispose()
+        {
+            if (_transaction is not null)
+            {
+                _transaction.Dispose();
+                _transaction = null;
+            }
+            _context.Dispose();
+        }
+
         private async Task DisposeTransactionAsync()
         {
             if (_transaction is not null)

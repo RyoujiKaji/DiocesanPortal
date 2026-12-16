@@ -55,6 +55,7 @@ services:
       rabbitmq:
         condition: service_healthy
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DefaultConnection: Host=postgres;Database=diocesan_users;Username=postgres;Password=postgres
       RabbitMQ__Host: rabbitmq
@@ -76,6 +77,7 @@ services:
       rabbitmq:
         condition: service_healthy
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DefaultConnection: Host=postgres;Database=diocesan_events;Username=postgres;Password=postgres
       RabbitMQ__Host: rabbitmq
@@ -97,6 +99,7 @@ services:
       rabbitmq:
         condition: service_healthy
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DefaultConnection: Host=postgres;Database=diocesan_volunteer;Username=postgres;Password=postgres
       RabbitMQ__Host: rabbitmq
@@ -118,6 +121,7 @@ services:
       rabbitmq:
         condition: service_healthy
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DefaultConnection: Host=postgres;Database=diocesan_notifications;Username=postgres;Password=postgres
       RabbitMQ__Host: rabbitmq
@@ -144,6 +148,7 @@ services:
       volunteerservice:
         condition: service_started
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
     ports:
       - "5000:8080"

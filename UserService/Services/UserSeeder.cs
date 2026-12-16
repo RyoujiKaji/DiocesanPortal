@@ -1,12 +1,12 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
+using UserService.Data.Models;
+using UserService.Data.Repositories;
+
 namespace UserService.Services
 {
-    using System;
-    using System.Threading;
-    using System.Threading.Tasks;
-    using Microsoft.Extensions.Configuration;
-    using UserService.Data.Models;
-    using UserService.Data.Repositories;
-
     public class UserSeeder : IUserSeeder
     {
         private readonly IUserRepository _userRepository;

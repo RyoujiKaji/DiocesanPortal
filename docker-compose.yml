@@ -105,6 +105,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DefaultConnection: Host=postgres;Database=diocesan_volunteer;Username=postgres;Password=postgres
+      Jwt__PublicKeyPath: /app/jwt_public_dev.pem
       RabbitMQ__Host: rabbitmq
       RabbitMQ__Port: 5672
       RabbitMQ__UserName: guest

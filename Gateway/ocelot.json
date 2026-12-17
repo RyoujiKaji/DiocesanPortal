@@ -64,6 +64,20 @@
       "DownstreamHostAndPorts": [ { "Host": "eventservice", "Port": 8080 } ]
     },
     {
+      "UpstreamPathTemplate": "/api/v1/volunteer",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/volunteer",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "volunteerservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/volunteer/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/volunteer/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "volunteerservice", "Port": 8080 } ]
+    },
+    {
       "UpstreamPathTemplate": "/api/v1/volunteers",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
       "DownstreamPathTemplate": "/volunteers",
@@ -74,6 +88,34 @@
       "UpstreamPathTemplate": "/api/v1/volunteers/{everything}",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
       "DownstreamPathTemplate": "/volunteers/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "volunteerservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/rewards",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/rewards",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "volunteerservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/rewards/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/rewards/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "volunteerservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/reward-requests",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/reward-requests",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "volunteerservice", "Port": 8080 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/api/v1/reward-requests/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS" ],
+      "DownstreamPathTemplate": "/reward-requests/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [ { "Host": "volunteerservice", "Port": 8080 } ]
     },

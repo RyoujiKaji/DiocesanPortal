@@ -1,4 +1,3 @@
-using Gateway.Middleware;
 using Gateway.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -7,19 +6,17 @@ using Ocelot.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Load Ocelot configuration from ocelot.json
-builder.Configuration.AddJsonFile("ocelot.json", optional: false, reloadOnChange: false);
+builder.Configuration.AddJsonFile("ocelot.json", 
+    optional: false,  //файл обязателен
+    reloadOnChange: false); // считать 1 раз и не следить за изменениями
 
-builder.Services.AddControllers();
 builder.Services.AddOcelot();
 
-// Register RSA validation key provider as Singleton
-var jwtKeyProvider = new JwtKeyProvider(builder.Configuration);
-var rsaValidationKey = jwtKeyProvider.ValidationKey;
-builder.Services.AddSingleton(jwtKeyProvider);
+// Создаем объект ключа
+var rsaValidationKey = new JwtKeyProvider(builder.Configuration).ValidationKey;
 builder.Services.AddSingleton<RsaSecurityKey>(rsaValidationKey);
 
-// Configure JWT settings from configuration
+// Настраиваем проверку токена
 var jwtSection = builder.Configuration.GetSection("Jwt");
 var jwtIssuer = jwtSection["Issuer"] ?? "user-service";
 var jwtAudience = jwtSection["Audience"] ?? "diocesan-portal";
@@ -35,29 +32,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuerSigningKey = true,
             ValidIssuer = jwtIssuer,
             ValidAudience = jwtAudience,
-            IssuerSigningKey = rsaValidationKey,
+            IssuerSigningKey = rsaValidationKey
         };
+        options.MapInboundClaims = false;
     });
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
-
 app.UseHttpsRedirection();
 app.UseAuthentication();
-
-// JwtHeadersMiddleware validates JWT and injects X-User-Id / X-Role headers.
-// Must run BEFORE UseOcelot to strip client headers and inject trusted ones.
-app.UseMiddleware<JwtHeadersMiddleware>(jwtIssuer, jwtAudience);
-
 app.UseAuthorization();
 
-// Ocelot must run BEFORE MapControllers to handle proxy routes before endpoint routing returns 404.
 await app.UseOcelot();
-
-app.MapControllers();
 
 app.Run();

@@ -13,6 +13,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["VolunteerService/VolunteerService.csproj","VolunteerService/"]
+COPY ["Contracts/Contracts.csproj", "Contracts/"]
 RUN dotnet restore "./VolunteerService/VolunteerService.csproj"
 COPY . .
 WORKDIR "/src/VolunteerService"

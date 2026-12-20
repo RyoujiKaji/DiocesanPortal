@@ -25,9 +25,11 @@ namespace VolunteerService.Data.Migrations
             modelBuilder.Entity("VolunteerService.Data.Models.HourTransaction", b =>
                 {
                     b.Property<string>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(36)
                         .HasColumnType("character varying(36)")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()::text");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -87,9 +89,11 @@ namespace VolunteerService.Data.Migrations
             modelBuilder.Entity("VolunteerService.Data.Models.Reward", b =>
                 {
                     b.Property<string>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(36)
                         .HasColumnType("character varying(36)")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()::text");
 
                     b.Property<bool>("Available")
                         .HasColumnType("boolean")
@@ -151,9 +155,11 @@ namespace VolunteerService.Data.Migrations
             modelBuilder.Entity("VolunteerService.Data.Models.RewardRequest", b =>
                 {
                     b.Property<string>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(36)
                         .HasColumnType("character varying(36)")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()::text");
 
                     b.Property<int>("CostPoints")
                         .HasColumnType("integer")

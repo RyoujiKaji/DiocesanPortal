@@ -28,4 +28,5 @@ RUN dotnet publish "./UserService.csproj" -c $BUILD_CONFIGURATION -o /app/publis
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+COPY UserService/jwt_private_dev.pem /app/jwt_private_dev.pem
 ENTRYPOINT ["dotnet", "UserService.dll"]

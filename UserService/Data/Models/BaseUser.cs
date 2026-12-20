@@ -16,7 +16,7 @@
         public string? VkId { get; set; }
         public string Phone { get; set; } = null!;
         public string Email { get; set; } = null!;
-        public string PasswordHash { get; set; } = null!; // хранит полный PHC-хэш Argon2id вместе с солью
+        public string PasswordHash { get; set; } = null!; 
         public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
         public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 

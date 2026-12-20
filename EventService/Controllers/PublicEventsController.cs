@@ -1,6 +1,6 @@
 using EventService.Common;
 using EventService.Contracts.Responses;
-using EventService.Services;
+using EventService.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EventService.Controllers

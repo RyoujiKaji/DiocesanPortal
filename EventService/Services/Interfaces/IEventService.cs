@@ -1,7 +1,7 @@
 using EventService.Contracts.Requests;
 using EventService.Contracts.Responses;
 
-namespace EventService.Services
+namespace EventService.Services.Interfaces
 {
     public interface IEventService
     {

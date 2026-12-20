@@ -14,6 +14,10 @@ namespace EventService.Services
             ['э'] = "e", ['ю'] = "yu", ['я'] = "ya"
         };
 
+        /// <summary>
+        /// Превращает название в слаг 
+        /// Для пустой — «event»
+        /// </summary>
         public static string Slugify(string title)
         {
             if (string.IsNullOrWhiteSpace(title))
@@ -21,6 +25,7 @@ namespace EventService.Services
                 return "event";
             }
 
+            // Приводим к нижнему регистру и строим строку посимвольно
             var lower = title.ToLowerInvariant();
             var builder = new StringBuilder(lower.Length);
 
@@ -40,10 +45,14 @@ namespace EventService.Services
                 }
             }
 
+            // Схлопываем повторяющиеся или пустые разделители
             var slug = string.Join("-", builder.ToString().Split('-', StringSplitOptions.RemoveEmptyEntries));
             return slug.Length == 0 ? "event" : slug;
         }
 
+        /// <summary>
+        /// Возвращает базовый слаг, если свободен, иначе первый свободный вариант вида «base-1», «base-2», ...
+        /// </summary>
         public static string WithUniqueSuffix(string baseSlug, IEnumerable<string> existingSlugs)
         {
             var existing = existingSlugs.ToHashSet(StringComparer.Ordinal);
@@ -52,6 +61,7 @@ namespace EventService.Services
                 return baseSlug;
             }
 
+            // Базовый слаг занят — ищем следующий свободный суффикс
             for (var i = 1; ; i++)
             {
                 var candidate = $"{baseSlug}-{i}";

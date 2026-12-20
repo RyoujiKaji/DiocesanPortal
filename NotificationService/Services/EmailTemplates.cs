@@ -6,7 +6,6 @@ namespace NotificationService.Services
         public const string RegistrationStatus = "registration-status";
         public const string RewardCreated = "reward-created";
         public const string RewardStatus = "reward-status";
-        public const string Reminder = "reminder";
 
         public static (string Subject, string Body) Render(string templateCode,
             string recipientName,
@@ -24,7 +23,6 @@ namespace NotificationService.Services
                 RegistrationStatus => RegistrationStatusEmail(recipientName!, eventTitle!, status!),
                 RewardCreated => RewardCreatedEmail(recipientName!, rewardTitle!, costPoints),
                 RewardStatus => RewardStatusEmail(recipientName!, rewardTitle!, status!),
-                Reminder => ReminderEmail(recipientName!, eventTitle!, startText),
                 _ => ("Епархиальный портал", $"Здравствуйте, {recipientName}!")
             };
         }
@@ -79,21 +77,6 @@ namespace NotificationService.Services
                 Здравствуйте, {{recipientName}}!
 
                 Статус вашей заявки на награду «{{rewardTitle}}» изменён на: {{status}}.
-
-                С уважением,
-                Епархиальный портал
-                """;
-            return (subject, body);
-        }
-
-        private static (string Subject, string Body) ReminderEmail(string recipientName, string eventTitle, string startText)
-        {
-            var subject = $"Напоминание о событии «{eventTitle}»";
-            var body = $$"""
-                Здравствуйте, {{recipientName}}!
-
-                Напоминаем, что через примерно 24 часа начинается событие «{{eventTitle}}»
-                ({{startText}}).
 
                 С уважением,
                 Епархиальный портал

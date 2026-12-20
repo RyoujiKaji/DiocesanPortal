@@ -28,7 +28,6 @@ builder.Services.AddMassTransit(x =>
 {
     x.AddConsumer<RegistrationCreatedConsumer>();
     x.AddConsumer<RegistrationStatusChangedConsumer>();
-    x.AddConsumer<ReminderDueConsumer>();
     x.AddConsumer<RewardRequestCreatedConsumer>();
     x.AddConsumer<RewardRequestStatusChangedConsumer>();
 
@@ -53,12 +52,6 @@ builder.Services.AddMassTransit(x =>
             e.PrefetchCount = 1;
             e.UseMessageRetry(r => r.Interval(2, TimeSpan.FromSeconds(2)));
             e.ConfigureConsumer<RegistrationStatusChangedConsumer>(context);
-        });
-        cfg.ReceiveEndpoint("reminder-due", e =>
-        {
-            e.PrefetchCount = 1;
-            e.UseMessageRetry(r => r.Interval(2, TimeSpan.FromSeconds(2)));
-            e.ConfigureConsumer<ReminderDueConsumer>(context);
         });
         cfg.ReceiveEndpoint("reward-request-created", e =>
         {

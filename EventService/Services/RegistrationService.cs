@@ -3,6 +3,7 @@ using EventService.Common;
 using EventService.Contracts.Responses;
 using EventService.Data;
 using EventService.Data.Models;
+using EventService.Services.Interfaces;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -46,6 +47,7 @@ namespace EventService.Services
                 .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new AppException(404, "EVENT_NOT_FOUND", "Event not found");
 
+            // Отмененные заявки не считаются дублем
             var duplicate = await _db.Registrations.AnyAsync(
                 r => r.EventId == ev.Id && r.UserId == userId && r.Status != RegistrationStatus.Cancelled,
                 cancellationToken);
@@ -60,6 +62,7 @@ namespace EventService.Services
                 throw new AppException(409, "VOLUNTEER_RECRUITMENT_CLOSED", "Volunteer recruitment is closed for this event");
             }
 
+            // Считаем активные заявки нужной роли и сравниваем с лимитом
             var occupied = await _db.Registrations.CountAsync(
                 r => r.EventId == ev.Id && r.Role == role && ActiveStatuses.Contains(r.Status),
                 cancellationToken);
@@ -70,6 +73,8 @@ namespace EventService.Services
                 throw new AppException(409, "EVENT_FULL", $"No seats available for {role.ToString().ToLowerInvariant()}s");
             }
 
+            // Волонтеры всегда с согласованием
+            // участники только если событие требует модерации
             var status = role == RegistrationRole.Volunteer
                 ? RegistrationStatus.Pending
                 : ev.RequireParticipantModeration
@@ -79,7 +84,6 @@ namespace EventService.Services
             var now = DateTimeOffset.UtcNow;
             var registration = new Registration
             {
-                Id = Guid.NewGuid().ToString("N"),
                 EventId = ev.Id,
                 UserId = userId,
                 Role = role,
@@ -101,13 +105,16 @@ namespace EventService.Services
 
             await transaction.CommitAsync(cancellationToken);
 
+            // Загружаем проекцию пользователя для уведомления, если она есть
             var projection = await GetProjectionAsync(userId, cancellationToken);
-            var dto = ToDto(registration);
             await PublishCreatedAsync(registration, ev, projection, cancellationToken);
 
-            return dto;
+            return ToDto(registration);
         }
 
+        /// <summary>
+        /// Отменять может только владелец заявки, только для pending/approved и только до начала события.
+        /// </summary>
         public async Task<RegistrationDto> CancelAsync(
             string registrationId,
             string userId,
@@ -118,6 +125,7 @@ namespace EventService.Services
             var registration = await LockRegistrationAsync(registrationId, cancellationToken)
                 ?? throw new AppException(404, "REGISTRATION_NOT_FOUND", "Registration not found");
 
+            // Заявку может отменить только ее владелец
             if (registration.UserId != userId)
             {
                 throw new AppException(403, "FORBIDDEN", "Cannot cancel someone else's registration");
@@ -133,11 +141,13 @@ namespace EventService.Services
                 throw new AppException(409, "INVALID_STATUS", "Only pending or approved registrations can be cancelled");
             }
 
+            // После начала события отмена недоступна
             if (DateTimeOffset.UtcNow >= ev.StartAt)
             {
                 throw new AppException(409, "CANNOT_CANCEL_AFTER_START", "Cancellation is only available before the event starts");
             }
 
+            // Меняем статус и фиксируем изменение
             registration.Status = RegistrationStatus.Cancelled;
             registration.UpdatedAt = DateTimeOffset.UtcNow;
 
@@ -145,10 +155,9 @@ namespace EventService.Services
             await transaction.CommitAsync(cancellationToken);
 
             var projection = await GetProjectionAsync(registration.UserId, cancellationToken);
-            var dto = ToDto(registration);
             await PublishStatusChangedAsync(registration, ev, projection, cancellationToken);
 
-            return dto;
+            return ToDto(registration);
         }
 
         public async Task<IReadOnlyList<RegistrationDto>> GetMineAsync(string userId, CancellationToken cancellationToken = default)
@@ -215,6 +224,7 @@ namespace EventService.Services
             bool attended,
             CancellationToken cancellationToken = default)
         {
+            //отметили явку — Attended, сняли отметку — Approved
             var target = attended ? RegistrationStatus.Attended : RegistrationStatus.Approved;
 
             await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
@@ -227,22 +237,26 @@ namespace EventService.Services
                 cancellationToken)
                 ?? throw new AppException(404, "EVENT_NOT_FOUND", "Event not found");
 
+            // Статус уже нужный
             if (registration.Status == target)
             {
                 await transaction.CommitAsync(cancellationToken);
                 return ToDto(registration);
             }
 
-            if (registration.Status is not (RegistrationStatus.Pending or RegistrationStatus.Approved))
+            // неверный статус заявки для явки
+            if (registration.Status is not RegistrationStatus.Approved)
             {
-                throw new AppException(409, "INVALID_STATUS", "Only pending or approved registrations can be marked for attendance");
+                throw new AppException(409, "INVALID_STATUS", "Only approved registrations can be marked for attendance");
             }
 
+            // Явку можно отметить только после начала события
             if (DateTimeOffset.UtcNow < ev.StartAt)
             {
                 throw new AppException(409, "CANNOT_MARK_ATTENDANCE_BEFORE_START", "Attendance can only be marked after the event starts");
             }
 
+            // Фиксируем отметку и публикуем событие
             registration.Status = target;
             registration.UpdatedAt = DateTimeOffset.UtcNow;
 
@@ -250,10 +264,9 @@ namespace EventService.Services
             await transaction.CommitAsync(cancellationToken);
 
             var projection = await GetProjectionAsync(registration.UserId, cancellationToken);
-            var dto = ToDto(registration);
             await PublishStatusChangedAsync(registration, ev, projection, cancellationToken);
 
-            return dto;
+            return ToDto(registration);
         }
 
         private async Task<RegistrationDto> ChangeStatusAsync(
@@ -263,15 +276,18 @@ namespace EventService.Services
         {
             await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
+            // Блокируем заявку на время проверки и изменения
             var registration = await LockRegistrationAsync(registrationId, cancellationToken)
                 ?? throw new AppException(404, "REGISTRATION_NOT_FOUND", "Registration not found");
 
+            // Уже нужный статус
             if (registration.Status == target)
             {
                 await transaction.CommitAsync(cancellationToken);
                 return ToDto(registration);
             }
 
+            // Согласовать/отклонить можно только ожидающую подтвепждения заявку
             if (registration.Status != RegistrationStatus.Pending)
             {
                 throw new AppException(409, "INVALID_STATUS", "Only pending registrations can be approved or rejected");
@@ -295,6 +311,9 @@ namespace EventService.Services
             return dto;
         }
 
+        /// <summary>
+        /// Блокирует строку заявки на время транзакции 
+        /// </summary>
         private async Task<Registration?> LockRegistrationAsync(string registrationId, CancellationToken cancellationToken)
         {
             return await _db.Registrations
@@ -388,6 +407,9 @@ namespace EventService.Services
             }
         }
 
+        /// <summary>
+        /// Проверяет, что это наркшение уникальности по активным заявкам
+        /// </summary>
         private static bool IsDuplicateRegistration(DbUpdateException ex)
         {
             return ex.InnerException is PostgresException pg

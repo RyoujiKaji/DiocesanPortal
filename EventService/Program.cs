@@ -1,7 +1,6 @@
-using Contracts.Events;
-using EventService.Common;
 using EventService.Data;
 using EventService.Events;
+using EventService.Services.Interfaces;
 using EventService.Services;
 using MassTransit;
 using Microsoft.AspNetCore.Mvc;
@@ -11,29 +10,9 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers()
-    .ConfigureApiBehaviorOptions(options =>
-    {
-        options.InvalidModelStateResponseFactory = context =>
-        {
-            var detail = context.ModelState
-                .Where(pair => pair.Value is { Errors.Count: > 0 })
-                .SelectMany(pair => pair.Value!.Errors.Select(error => error.ErrorMessage))
-                .FirstOrDefault() ?? "The request is invalid.";
-
-            return new ObjectResult(new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "VALIDATION_ERROR",
-                Detail = detail,
-            })
-            {
-                StatusCode = StatusCodes.Status400BadRequest,
-                ContentTypes = { "application/problem+json" }
-            };
-        };
-    })
     .AddJsonOptions(options =>
     {
+        //enum как строки в нижнем регистре с подчеркиванием
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(
             System.Text.Json.JsonNamingPolicy.SnakeCaseLower));
     });
@@ -51,7 +30,6 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<IEventService, global::EventService.Services.EventService>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();
-builder.Services.AddHostedService<ReminderScheduler>();
 
 builder.Services.AddMassTransit(x =>
 {

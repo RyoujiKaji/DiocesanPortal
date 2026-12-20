@@ -22,31 +22,6 @@ namespace VolunteerService.Controllers
             _volunteerService = volunteerService;
         }
 
-        [HttpPost("profile")]
-        [ProducesResponseType(typeof(VolunteerBalanceDto), 200)]
-        [ProducesResponseType(typeof(ProblemDetails), 401)]
-        [ProducesResponseType(typeof(ProblemDetails), 403)]
-        public async Task<IActionResult> CreateProfile(CancellationToken ct)
-        {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                return this.Unauthenticated();
-            }
-
-            if (!HttpContext.IsVolunteer())
-            {
-                return this.ForbiddenResult();
-            }
-
-            var balance = await _volunteerService.GetOrCreateProfileAsync(userId, ct);
-            return Ok(balance);
-        }
-
         [HttpGet("balance")]
         [ProducesResponseType(typeof(VolunteerBalanceDto), 200)]
         [ProducesResponseType(typeof(ProblemDetails), 401)]

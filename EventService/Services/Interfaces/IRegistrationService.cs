@@ -1,7 +1,7 @@
 using EventService.Contracts.Responses;
 using EventService.Data.Models;
 
-namespace EventService.Services
+namespace EventService.Services.Interfaces
 {
     public interface IRegistrationService
     {

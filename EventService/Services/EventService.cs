@@ -3,6 +3,7 @@ using EventService.Contracts.Requests;
 using EventService.Contracts.Responses;
 using EventService.Data;
 using EventService.Data.Models;
+using EventService.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -10,8 +11,6 @@ namespace EventService.Services
 {
     public class EventService : IEventService
     {
-        private const int MaxSlugAttempts = 100;
-
         private readonly AppDbContext _db;
 
         public EventService(AppDbContext db)
@@ -48,24 +47,23 @@ namespace EventService.Services
                 ?? throw new AppException(404, "EVENT_NOT_FOUND", "Event not found");
 
             var seatsLeft = await GetSeatsLeftAsync(ev, cancellationToken);
-            var dto = ToDto(ev);
 
             return new PublicEventDto
             {
-                Id = dto.Id,
-                Slug = dto.Slug,
-                Title = dto.Title,
-                Description = dto.Description,
-                StartAt = dto.StartAt,
-                EndAt = dto.EndAt,
-                Format = dto.Format,
-                EventType = dto.EventType,
-                RequireParticipantModeration = dto.RequireParticipantModeration,
-                Location = dto.Location,
-                ParticipantLimit = dto.ParticipantLimit,
-                VolunteerLimit = dto.VolunteerLimit,
-                VolunteerRecruitmentOpen = dto.VolunteerRecruitmentOpen,
-                CreatedAt = dto.CreatedAt,
+                Id = ev.Id,
+                Slug = ev.Slug,
+                Title = ev.Title,
+                Description = ev.Description,
+                StartAt = ev.StartAt,
+                EndAt = ev.EndAt,
+                Format = ev.Format,
+                EventType = ev.EventType,
+                RequireParticipantModeration = ev.RequireParticipantModeration,
+                Location = ev.Location,
+                ParticipantLimit = ev.ParticipantLimit,
+                VolunteerLimit = ev.VolunteerLimit,
+                VolunteerRecruitmentOpen = ev.VolunteerRecruitmentOpen,
+                CreatedAt = ev.CreatedAt,
                 SeatsLeft = seatsLeft
             };
         }
@@ -84,42 +82,39 @@ namespace EventService.Services
         {
             ValidateCreateRequest(request);
 
-            var baseSlug = SlugGenerator.Slugify(request.Title!.Trim());
+            var title = request.Title!.Trim();
+            var baseSlug = SlugGenerator.Slugify(title);
+            var prefix = $"{baseSlug}-";
 
-            for (var attempt = 0; attempt < MaxSlugAttempts; attempt++)
+            var existingSlugs = await _db.Events
+                .AsNoTracking()
+                .Where(e => e.Slug == baseSlug || e.Slug.StartsWith(prefix))
+                .Select(e => e.Slug)
+                .ToListAsync(cancellationToken);
+
+            var now = DateTimeOffset.UtcNow;
+            var ev = new Event
             {
-                var ev = new Event
-                {
-                    Slug = attempt == 0 ? baseSlug : $"{baseSlug}-{attempt}",
-                    Title = request.Title.Trim(),
-                    Description = request.Description!.Trim(),
-                    StartAt = request.StartAt!.Value.ToUniversalTime(),
-                    EndAt = request.EndAt!.Value.ToUniversalTime(),
-                    Format = request.Format!.Value,
-                    EventType = request.EventType!.Value,
-                    RequireParticipantModeration = request.RequireParticipantModeration,
-                    Location = request.Location.Trim(),
-                    ParticipantLimit = request.ParticipantLimit,
-                    VolunteerLimit = request.VolunteerLimit,
-                    VolunteerRecruitmentOpen = request.VolunteerRecruitmentOpen,
-                    CreatedAt = DateTimeOffset.UtcNow,
-                    UpdatedAt = DateTimeOffset.UtcNow
-                };
+                Slug = SlugGenerator.WithUniqueSuffix(baseSlug, existingSlugs),
+                Title = title,
+                Description = request.Description!.Trim(),
+                StartAt = request.StartAt!.Value.ToUniversalTime(),
+                EndAt = request.EndAt!.Value.ToUniversalTime(),
+                Format = request.Format!.Value,
+                EventType = request.EventType!.Value,
+                RequireParticipantModeration = request.RequireParticipantModeration,
+                Location = request.Location.Trim(),
+                ParticipantLimit = request.ParticipantLimit,
+                VolunteerLimit = request.VolunteerLimit,
+                VolunteerRecruitmentOpen = request.VolunteerRecruitmentOpen,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
 
-                _db.Events.Add(ev);
+            _db.Events.Add(ev);
+            await _db.SaveChangesAsync(cancellationToken);
 
-                try
-                {
-                    await _db.SaveChangesAsync(cancellationToken);
-                    return ToDto(ev);
-                }
-                catch (DbUpdateException ex) when (IsSlugConflict(ex))
-                {
-                    _db.Entry(ev).State = EntityState.Detached;
-                }
-            }
-
-            throw new AppException(409, "SLUG_CONFLICT", "Could not generate a unique event slug");
+            return ToDto(ev);
         }
 
         public async Task<EventDto> UpdateAsync(string id, UpdateEventRequest request, CancellationToken cancellationToken = default)
@@ -201,6 +196,7 @@ namespace EventService.Services
                 throw new AppException(400, "VALIDATION_ERROR", "No fields to update");
             }
 
+            // Проверяем итоговое состояние и меняем время изменения
             ValidateEvent(ev);
             ev.UpdatedAt = DateTimeOffset.UtcNow;
             await _db.SaveChangesAsync(cancellationToken);
@@ -233,6 +229,8 @@ namespace EventService.Services
             var participants = counts.FirstOrDefault(x => x.Role == RegistrationRole.Participant)?.Count ?? 0;
             var volunteers = counts.FirstOrDefault(x => x.Role == RegistrationRole.Volunteer)?.Count ?? 0;
 
+            // Остаток не может быть отрицательным, если нарушена целостность
+            // TODO: к диплому запретить ставить мест при изменении мероприятия меньше, чем уже на него записано
             return new SeatsLeftDto
             {
                 Participants = Math.Max(0, ev.ParticipantLimit - participants),
@@ -289,14 +287,6 @@ namespace EventService.Services
             {
                 throw new AppException(400, "VALIDATION_ERROR", "Limits must not be negative");
             }
-        }
-
-        private static bool IsSlugConflict(DbUpdateException ex)
-        {
-            return ex.InnerException is PostgresException pg
-                   && pg.SqlState == PostgresErrorCodes.UniqueViolation
-                   && pg.ConstraintName is not null
-                   && pg.ConstraintName.Contains("slug", StringComparison.OrdinalIgnoreCase);
         }
 
         private static EventDto ToDto(Event ev) => new()

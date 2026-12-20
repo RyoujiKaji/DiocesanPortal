@@ -1,10 +1,10 @@
-namespace VolunteerService.Data.Repositories
-{
-    using System.Collections.Generic;
-    using System.Threading;
-    using System.Threading.Tasks;
-    using VolunteerService.Data.Models;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using VolunteerService.Data.Models;
 
+namespace VolunteerService.Repositories.Interfaces
+{
     public interface IHourTransactionRepository
     {
         Task AddAsync(HourTransaction transaction, CancellationToken cancellationToken = default);

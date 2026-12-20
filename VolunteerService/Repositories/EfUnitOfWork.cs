@@ -1,10 +1,11 @@
-namespace VolunteerService.Data.Repositories
+namespace VolunteerService.Repositories
 {
     using System.Threading;
     using System.Threading.Tasks;
     using Microsoft.EntityFrameworkCore;
     using Microsoft.EntityFrameworkCore.Storage;
     using VolunteerService.Data;
+    using VolunteerService.Repositories.Interfaces;
 
     public class EfUnitOfWork : IUnitOfWork
     {

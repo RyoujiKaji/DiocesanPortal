@@ -15,11 +15,6 @@ namespace VolunteerService.Common
             return userId;
         }
 
-        public static string? GetUserIdSafe(this HttpContext context)
-        {
-            return context.Request.Headers["X-User-Id"].FirstOrDefault();
-        }
-
         public static string? GetRole(this HttpContext context)
         {
             return context.Request.Headers["X-Role"].FirstOrDefault();

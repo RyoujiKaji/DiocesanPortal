@@ -1,55 +1,14 @@
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using global::Contracts.Events;
 using MassTransit;
+using VolunteerService.Services.Interfaces;
 using VolunteerService.Common;
 using VolunteerService.Contracts.Requests;
 using VolunteerService.Contracts.Responses;
 using VolunteerService.Data.Models;
-using VolunteerService.Data.Repositories;
+using VolunteerService.Repositories.Interfaces;
 
 namespace VolunteerService.Services
 {
-    public interface IVolunteerService
-    {
-        Task<VolunteerBalanceDto> GetOrCreateProfileAsync(string userId,
-            CancellationToken cancellationToken = default);
-
-        Task<VolunteerBalanceDto> GetBalanceAsync(string userId,
-            CancellationToken cancellationToken = default);
-
-        Task<IReadOnlyList<VolunteerBalanceDto>> GetBalancesAsync(IEnumerable<string> userIds,
-            CancellationToken cancellationToken = default);
-
-        Task<IReadOnlyList<HourTransactionDto>> GetTransactionsAsync(string userId,
-            CancellationToken cancellationToken = default);
-
-        Task<HourTransactionDto> AccrueAsync(AccrueRequest request,
-            CancellationToken cancellationToken = default);
-
-        Task<RewardRequestDto> CreateRewardRequestAsync(string userId, string rewardId,
-            string recipientEmail, string recipientName,
-            CancellationToken cancellationToken = default);
-
-        Task<RewardRequestDto> ApproveRewardRequestAsync(string id,
-            CancellationToken cancellationToken = default);
-
-        Task<RewardRequestDto> RejectRewardRequestAsync(string id,
-            CancellationToken cancellationToken = default);
-
-        Task<RewardRequestDto> FulfillRewardRequestAsync(string id,
-            CancellationToken cancellationToken = default);
-
-        Task<IReadOnlyList<RewardRequestDto>> GetRewardRequestsByUserAsync(string userId,
-            CancellationToken cancellationToken = default);
-
-        Task<IReadOnlyList<RewardRequestDto>> GetAllRewardRequestsAsync(
-            CancellationToken cancellationToken = default);
-
-        Task<IReadOnlyList<RewardDto>> GetRewardsAsync(CancellationToken cancellationToken = default);
-    }
-
     public class VolunteerService : IVolunteerService
     {
         private readonly IVolunteerProfileRepository _profileRepository;
@@ -78,32 +37,52 @@ namespace VolunteerService.Services
             _publishEndpoint = publishEndpoint;
         }
 
-        public async Task<VolunteerBalanceDto> GetOrCreateProfileAsync(string userId,
+        /// <summary>
+        /// Возвращает профиль волонтeра пользователя или null, если не найден
+        /// </summary>
+        public async Task<VolunteerProfile?> GetProfileAsync(string userId,
             CancellationToken cancellationToken = default)
         {
-            var profile = await _profileRepository.GetByUserIdAsync(userId, cancellationToken);
+            return await _profileRepository.GetByUserIdAsync(userId, cancellationToken);
+        }
+
+        /// <summary>
+        /// Создаeт профиль волонтeра пользователя и возвращает его баланс
+        /// </summary>
+        public async Task<VolunteerBalanceDto> CreateProfileAsync(string userId,
+            CancellationToken cancellationToken = default)
+        {
+            var profile = new VolunteerProfile
+            {
+                UserId = userId,
+                TotalHours = 0,
+                PointsBalance = 0,
+                UpdatedAt = DateTimeOffset.UtcNow
+            };
+            await _profileRepository.AddAsync(profile, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return MapBalanceDto(profile);
+        }
+
+        /// <summary>
+        /// Возвращает баланс волонтeра пользователя (создаeт профиль при необходимости)
+        /// </summary>
+        public async Task<VolunteerBalanceDto> GetBalanceAsync(string userId,
+            CancellationToken cancellationToken = default)
+        {
+            var profile = await GetProfileAsync(userId, cancellationToken);
             if (profile == null)
             {
-                profile = new VolunteerProfile
-                {
-                    UserId = userId,
-                    TotalHours = 0,
-                    PointsBalance = 0,
-                    UpdatedAt = DateTimeOffset.UtcNow
-                };
-                _profileRepository.AddAsync(profile, cancellationToken);
-                await _unitOfWork.SaveChangesAsync(cancellationToken);
+                return await CreateProfileAsync(userId, cancellationToken);
             }
 
             return MapBalanceDto(profile);
         }
 
-        public async Task<VolunteerBalanceDto> GetBalanceAsync(string userId,
-            CancellationToken cancellationToken = default)
-        {
-            return await GetOrCreateProfileAsync(userId, cancellationToken);
-        }
-
+        /// <summary>
+        /// Возвращает балансы для нескольких пользователей
+        /// </summary>
         public async Task<IReadOnlyList<VolunteerBalanceDto>> GetBalancesAsync(IEnumerable<string> userIds,
             CancellationToken cancellationToken = default)
         {
@@ -111,6 +90,9 @@ namespace VolunteerService.Services
             return profiles.Select(MapBalanceDto).ToList();
         }
 
+        /// <summary>
+        /// Возвращает транзакции часов пользователя
+        /// </summary>
         public async Task<IReadOnlyList<HourTransactionDto>> GetTransactionsAsync(string userId,
             CancellationToken cancellationToken = default)
         {
@@ -118,29 +100,33 @@ namespace VolunteerService.Services
             return transactions.Select(MapTransactionDto).ToList();
         }
 
+        /// <summary>
+        /// Начисляет часы и баллы профилю волонтeра в рамках транзакции
+        /// </summary>
         public async Task<HourTransactionDto> AccrueAsync(AccrueRequest request,
             CancellationToken cancellationToken = default)
         {
+            // Проверяет диапазон ввода перед обращением к БД
             if (request.Hours < 0 || request.Hours > 24)
             {
-                throw new AppException(400, "VALIDATION_ERROR", "Часы должны быть в диапазоне 0–24");
+                throw new AppException(400, "VALIDATION_ERROR", "Hours must be in range 0–24");
             }
 
             var profile = await _profileRepository.GetByUserIdAsync(request.UserId, cancellationToken);
             if (profile == null)
             {
-                throw new AppException(404, "NOT_FOUND", "Волонтёрский профиль не найден");
+                throw new AppException(404, "NOT_FOUND", "Volunteer profile not found");
             }
 
             await _unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
+                // Блокирует строку профиля для безопасности при параллельном обновлении
                 profile = await _profileRepository.GetByUserIdForUpdateAsync(request.UserId, cancellationToken)
-                    ?? throw new AppException(404, "NOT_FOUND", "Волонтёрский профиль не найден");
+                    ?? throw new AppException(404, "NOT_FOUND", "Volunteer profile not found");
 
                 var transaction = new HourTransaction
                 {
-                    Id = Guid.NewGuid().ToString(),
                     UserId = request.UserId,
                     EventId = request.EventId,
                     Type = TransactionType.Accrual,
@@ -151,12 +137,12 @@ namespace VolunteerService.Services
                     CreatedAt = DateTimeOffset.UtcNow
                 };
 
-                _transactionRepository.AddAsync(transaction, cancellationToken);
+                await _transactionRepository.AddAsync(transaction, cancellationToken);
 
                 profile.TotalHours += request.Hours;
                 profile.PointsBalance += request.Points;
                 profile.UpdatedAt = DateTimeOffset.UtcNow;
-                _profileRepository.UpdateAsync(profile, cancellationToken);
+                await _profileRepository.UpdateAsync(profile, cancellationToken);
 
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
                 await _unitOfWork.CommitTransactionAsync(cancellationToken);
@@ -175,6 +161,9 @@ namespace VolunteerService.Services
             }
         }
 
+        /// <summary>
+        /// Создаeт заявку на обмен награды и списывает баллы с баланса волонтeра
+        /// </summary>
         public async Task<RewardRequestDto> CreateRewardRequestAsync(string userId, string rewardId,
             string recipientEmail, string recipientName,
             CancellationToken cancellationToken = default)
@@ -182,48 +171,45 @@ namespace VolunteerService.Services
             var reward = await _rewardRepository.GetByIdAsync(rewardId, cancellationToken);
             if (reward == null)
             {
-                throw new AppException(404, "NOT_FOUND", "Награда не найдена");
+                throw new AppException(404, "NOT_FOUND", "Reward not found");
             }
 
             if (!reward.Available)
             {
-                throw new AppException(409, "REWARD_UNAVAILABLE", "Награда недоступна для обмена");
+                throw new AppException(409, "REWARD_UNAVAILABLE", "Reward is not available for exchange");
             }
 
             await _unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
+                // Блокирует строку профиля и проверяет достаточность баланса
                 var profile = await _profileRepository.GetByUserIdForUpdateAsync(userId, cancellationToken);
                 if (profile == null || profile.PointsBalance < reward.CostPoints)
                 {
                     await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-                    throw new AppException(409, "INSUFFICIENT_BALANCE", "Недостаточно баллов для обмена");
+                    throw new AppException(409, "INSUFFICIENT_BALANCE", "Insufficient points for exchange");
                 }
 
-                var requestId = Guid.NewGuid().ToString();
                 var now = DateTimeOffset.UtcNow;
 
                 profile.PointsBalance -= reward.CostPoints;
                 profile.UpdatedAt = now;
-                _profileRepository.UpdateAsync(profile, cancellationToken);
+                await _profileRepository.UpdateAsync(profile, cancellationToken);
 
                 var ledger = new HourTransaction
                 {
-                    Id = Guid.NewGuid().ToString(),
                     UserId = userId,
                     EventId = null,
                     Type = TransactionType.Redemption,
                     Hours = 0,
                     Points = -reward.CostPoints,
-                    Note = $"Обмен: {reward.Title}",
-                    RelatedRewardRequestId = requestId,
+                    Note = $"Exchange: {reward.Title}",
                     CreatedAt = now
                 };
-                _transactionRepository.AddAsync(ledger, cancellationToken);
+                await _transactionRepository.AddAsync(ledger, cancellationToken);
 
                 var request = new RewardRequest
                 {
-                    Id = requestId,
                     UserId = userId,
                     RewardId = rewardId,
                     CostPoints = reward.CostPoints,
@@ -233,11 +219,12 @@ namespace VolunteerService.Services
                     CreatedAt = now,
                     UpdatedAt = now
                 };
-                _requestRepository.AddAsync(request, cancellationToken);
+                await _requestRepository.AddAsync(request, cancellationToken);
 
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
                 await _unitOfWork.CommitTransactionAsync(cancellationToken);
 
+                // Публикует после коммита, чтобы событие уходило только при успехе
                 await PublishRewardRequestCreated(request, reward, cancellationToken);
 
                 return MapRequestDto(request);
@@ -253,13 +240,16 @@ namespace VolunteerService.Services
             }
         }
 
+        /// <summary>
+        /// Одобряет заявку на обмен награды со статусом pending
+        /// </summary>
         public async Task<RewardRequestDto> ApproveRewardRequestAsync(string id,
             CancellationToken cancellationToken = default)
         {
             var request = await _requestRepository.GetByIdAsync(id, cancellationToken);
             if (request == null)
             {
-                throw new AppException(404, "NOT_FOUND", "Заявка на обмен не найдена");
+                throw new AppException(404, "NOT_FOUND", "Request not found");
             }
 
             if (request.Status != RewardRequestStatus.Pending)
@@ -269,7 +259,7 @@ namespace VolunteerService.Services
 
             request.Status = RewardRequestStatus.Approved;
             request.UpdatedAt = DateTimeOffset.UtcNow;
-            _requestRepository.UpdateAsync(request, cancellationToken);
+            await _requestRepository.UpdateAsync(request, cancellationToken);
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await PublishRewardRequestStatusChanged(request, cancellationToken);
@@ -277,13 +267,16 @@ namespace VolunteerService.Services
             return MapRequestDto(request);
         }
 
+        /// <summary>
+        /// Отклоняет заявку на обмен награды со статусом pending или approved и возвращает баллы
+        /// </summary>
         public async Task<RewardRequestDto> RejectRewardRequestAsync(string id,
             CancellationToken cancellationToken = default)
         {
             var request = await _requestRepository.GetByIdAsync(id, cancellationToken);
             if (request == null)
             {
-                throw new AppException(404, "NOT_FOUND", "Заявка на обмен не найдена");
+                throw new AppException(404, "NOT_FOUND", "Reward exchange request not found");
             }
 
             if (request.Status == RewardRequestStatus.Rejected)
@@ -294,7 +287,7 @@ namespace VolunteerService.Services
             if (request.Status != RewardRequestStatus.Pending &&
                 request.Status != RewardRequestStatus.Approved)
             {
-                throw new AppException(409, "INVALID_STATUS", "Заявку можно отклонить только из статусов pending или approved");
+                throw new AppException(409, "INVALID_STATUS", "Request can only be rejected from pending or approved statuses");
             }
 
             await _unitOfWork.BeginTransactionAsync(cancellationToken);
@@ -302,28 +295,28 @@ namespace VolunteerService.Services
             {
                 request.Status = RewardRequestStatus.Rejected;
                 request.UpdatedAt = DateTimeOffset.UtcNow;
-                _requestRepository.UpdateAsync(request, cancellationToken);
+                await _requestRepository.UpdateAsync(request, cancellationToken);
 
+                // Блокирует строку профиля и возвращает потраченные баллы
                 var profile = await _profileRepository.GetByUserIdForUpdateAsync(request.UserId, cancellationToken)
-                    ?? throw new AppException(404, "NOT_FOUND", "Волонтёрский профиль не найден");
+                    ?? throw new AppException(404, "NOT_FOUND", "Volunteer profile not found");
 
                 profile.PointsBalance += request.CostPoints;
                 profile.UpdatedAt = DateTimeOffset.UtcNow;
-                _profileRepository.UpdateAsync(profile, cancellationToken);
+                await _profileRepository.UpdateAsync(profile, cancellationToken);
 
                 var ledger = new HourTransaction
                 {
-                    Id = Guid.NewGuid().ToString(),
                     UserId = request.UserId,
                     EventId = null,
                     Type = TransactionType.Redemption,
                     Hours = 0,
                     Points = request.CostPoints,
-                    Note = "возврат",
+                    Note = "refund",
                     RelatedRewardRequestId = request.Id,
                     CreatedAt = DateTimeOffset.UtcNow
                 };
-                _transactionRepository.AddAsync(ledger, cancellationToken);
+                await _transactionRepository.AddAsync(ledger, cancellationToken);
 
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
                 await _unitOfWork.CommitTransactionAsync(cancellationToken);
@@ -343,23 +336,26 @@ namespace VolunteerService.Services
             }
         }
 
+        /// <summary>
+        /// Помечает заявку на обмен награды со статусом approved как выполненную
+        /// </summary>
         public async Task<RewardRequestDto> FulfillRewardRequestAsync(string id,
             CancellationToken cancellationToken = default)
         {
             var request = await _requestRepository.GetByIdAsync(id, cancellationToken);
             if (request == null)
             {
-                throw new AppException(404, "NOT_FOUND", "Заявку на обмен не найдена");
+                throw new AppException(404, "NOT_FOUND", "Reward exchange request not found");
             }
 
             if (request.Status != RewardRequestStatus.Approved)
             {
-                throw new AppException(409, "INVALID_STATUS", "Выполнять можно только заявку со статусом approved");
+                throw new AppException(409, "INVALID_STATUS", "Only requests with approved status can be fulfilled");
             }
 
             request.Status = RewardRequestStatus.Fulfilled;
             request.UpdatedAt = DateTimeOffset.UtcNow;
-            _requestRepository.UpdateAsync(request, cancellationToken);
+            await _requestRepository.UpdateAsync(request, cancellationToken);
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await PublishRewardRequestStatusChanged(request, cancellationToken);
@@ -367,6 +363,9 @@ namespace VolunteerService.Services
             return MapRequestDto(request);
         }
 
+        /// <summary>
+        /// Возвращает все заявки на обмен награды пользователя
+        /// </summary>
         public async Task<IReadOnlyList<RewardRequestDto>> GetRewardRequestsByUserAsync(string userId,
             CancellationToken cancellationToken = default)
         {
@@ -374,6 +373,9 @@ namespace VolunteerService.Services
             return await MapRequestsAsync(requests, cancellationToken);
         }
 
+        /// <summary>
+        /// Возвращает все заявки на обмен награды
+        /// </summary>
         public async Task<IReadOnlyList<RewardRequestDto>> GetAllRewardRequestsAsync(
             CancellationToken cancellationToken = default)
         {
@@ -381,6 +383,9 @@ namespace VolunteerService.Services
             return await MapRequestsAsync(requests, cancellationToken);
         }
 
+        /// <summary>
+        /// Возвращает все доступные награды
+        /// </summary>
         public async Task<IReadOnlyList<RewardDto>> GetRewardsAsync(CancellationToken cancellationToken = default)
         {
             var rewards = await _rewardRepository.GetAllAsync(cancellationToken);
@@ -457,7 +462,6 @@ namespace VolunteerService.Services
             }
             catch
             {
-                // Событие может потеряться при недоступности брокера — только логируется (план)
             }
         }
 

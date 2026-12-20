@@ -22,7 +22,12 @@ namespace VolunteerService.Data
 
             modelBuilder.Entity<VolunteerProfile>(entity =>
             {
-                entity.ToTable("volunteer_profiles");
+                entity.ToTable("volunteer_profiles", table =>
+                {
+                    table.HasCheckConstraint(
+                        "ck_volunteer_profiles_points_balance_nonneg",
+                        "\"points_balance\" >= 0");
+                });
                 entity.HasKey(e => e.UserId);
                 entity.Property(e => e.UserId)
                     .HasMaxLength(36)
@@ -33,10 +38,6 @@ namespace VolunteerService.Data
                 entity.Property(e => e.PointsBalance)
                     .IsRequired();
                 entity.Property(e => e.UpdatedAt).IsRequired();
-
-                entity.HasCheckConstraint(
-                    "ck_volunteer_profiles_points_balance_nonneg",
-                    "\"points_balance\" >= 0");
             });
 
             modelBuilder.Entity<Reward>(entity =>
@@ -45,7 +46,8 @@ namespace VolunteerService.Data
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id)
                     .HasMaxLength(36)
-                    .ValueGeneratedNever();
+                    .HasDefaultValueSql("gen_random_uuid()::text")
+                    .ValueGeneratedOnAdd();
                 entity.Property(e => e.Title).HasMaxLength(200).IsRequired();
                 entity.Property(e => e.Description).HasMaxLength(1000).IsRequired();
                 entity.Property(e => e.CostPoints).IsRequired();
@@ -88,7 +90,8 @@ namespace VolunteerService.Data
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id)
                     .HasMaxLength(36)
-                    .ValueGeneratedNever();
+                    .HasDefaultValueSql("gen_random_uuid()::text")
+                    .ValueGeneratedOnAdd();
                 entity.Property(e => e.UserId).HasMaxLength(36).IsRequired();
                 entity.Property(e => e.RewardId).HasMaxLength(36).IsRequired();
                 entity.Property(e => e.CostPoints).IsRequired();
@@ -116,7 +119,8 @@ namespace VolunteerService.Data
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id)
                     .HasMaxLength(36)
-                    .ValueGeneratedNever();
+                    .HasDefaultValueSql("gen_random_uuid()::text")
+                    .ValueGeneratedOnAdd();
                 entity.Property(e => e.UserId).HasMaxLength(36).IsRequired();
                 entity.Property(e => e.EventId).HasMaxLength(36);
                 entity.Property(e => e.Type)
@@ -149,7 +153,10 @@ namespace VolunteerService.Data
             {
                 entity.ToTable("user_projections");
                 entity.HasKey(e => e.UserId);
-                entity.Property(e => e.UserId).HasMaxLength(36).IsRequired();
+                entity.Property(e => e.UserId)
+                    .HasMaxLength(36)
+                    .ValueGeneratedNever()
+                    .IsRequired();
                 entity.Property(e => e.FullName).HasMaxLength(150).IsRequired();
                 entity.Property(e => e.Email).HasMaxLength(254).IsRequired();
             });

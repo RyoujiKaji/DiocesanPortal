@@ -1,4 +1,4 @@
-namespace VolunteerService.Data.Repositories
+namespace VolunteerService.Repositories.Interfaces
 {
     using System.Threading;
     using System.Threading.Tasks;

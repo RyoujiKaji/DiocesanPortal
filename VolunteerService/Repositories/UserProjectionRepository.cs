@@ -1,4 +1,4 @@
-namespace VolunteerService.Data.Repositories
+namespace VolunteerService.Repositories
 {
     using System.Collections.Generic;
     using System.Linq;
@@ -7,6 +7,7 @@ namespace VolunteerService.Data.Repositories
     using Microsoft.EntityFrameworkCore;
     using VolunteerService.Data;
     using VolunteerService.Data.Models;
+    using VolunteerService.Repositories.Interfaces;
 
     public class UserProjectionRepository : IUserProjectionRepository
     {

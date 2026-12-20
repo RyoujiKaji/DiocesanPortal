@@ -1,13 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using VolunteerService.Common;
 using VolunteerService.Contracts.Requests;
 using VolunteerService.Contracts.Responses;
 using VolunteerService.Services;
+using VolunteerService.Services.Interfaces;
 
 namespace VolunteerService.Controllers
 {
@@ -51,15 +47,16 @@ namespace VolunteerService.Controllers
         [ProducesResponseType(typeof(VolunteerBalanceDto[]), 200)]
         [ProducesResponseType(typeof(ProblemDetails), 401)]
         [ProducesResponseType(typeof(ProblemDetails), 403)]
-        public async Task<IActionResult> GetBalances(CancellationToken ct)
+        public async Task<IActionResult> GetBalances([FromQuery(Name = "userIds")] string[]? userIds,
+          CancellationToken ct)
         {
             if (!HttpContext.IsStaff())
             {
                 return this.ForbiddenResult();
             }
 
-            var userIds = ParseUserIds(Request.Query["userIds"]);
-            var balances = await _volunteerService.GetBalancesAsync(userIds, ct);
+            var parsedUserIds = ParseUserIds(userIds);
+            var balances = await _volunteerService.GetBalancesAsync(parsedUserIds, ct);
             return Ok(balances.ToArray());
         }
 
@@ -67,27 +64,28 @@ namespace VolunteerService.Controllers
         [ProducesResponseType(typeof(HourTransactionDto[]), 200)]
         [ProducesResponseType(typeof(ProblemDetails), 401)]
         [ProducesResponseType(typeof(ProblemDetails), 403)]
-        public async Task<IActionResult> GetTransactions(CancellationToken ct)
+        public async Task<IActionResult> GetTransactions(
+            [FromQuery(Name = "userId")] string? targetUserId,
+            CancellationToken ct)
         {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                return this.Unauthenticated();
-            }
+            string effectiveUserId;
 
-            var isStaff = HttpContext.IsStaff();
-            var targetUserId = Request.Query["userId"].FirstOrDefault();
-
-            if (!isStaff && !string.IsNullOrEmpty(targetUserId))
+            var requestedUserId = targetUserId?.Trim();
+            if (!string.IsNullOrEmpty(requestedUserId) && HttpContext.IsStaff())
             {
-                return this.ForbiddenResult();
+                effectiveUserId = requestedUserId;
             }
-
-            var effectiveUserId = isStaff && !string.IsNullOrEmpty(targetUserId) ? targetUserId : userId;
+            else
+            {
+                try
+                {
+                    effectiveUserId = HttpContext.GetUserId();
+                }
+                catch (UnauthenticatedException)
+                {
+                    return this.Unauthenticated();
+                }
+            }
 
             var transactions = await _volunteerService.GetTransactionsAsync(effectiveUserId, ct);
             return Ok(transactions.ToArray());
@@ -117,19 +115,19 @@ namespace VolunteerService.Controllers
             }
         }
 
-        private static IList<string> ParseUserIds(Microsoft.Extensions.Primitives.StringValues values)
+        private static List<string> ParseUserIds(string[]? values)
         {
-            var result = new List<string>();
-            foreach (var value in values)
+            if (values is not { Length: > 0 })
             {
-                if (string.IsNullOrWhiteSpace(value)) continue;
-                foreach (var part in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                {
-                    result.Add(part);
-                }
+                return [];
             }
 
-            return result;
+            return values
+                .Where(v => !string.IsNullOrWhiteSpace(v))
+                .SelectMany(v => v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
         }
+
     }
 }

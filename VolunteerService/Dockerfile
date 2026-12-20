@@ -28,5 +28,4 @@ RUN dotnet publish "./VolunteerService.csproj" -c $BUILD_CONFIGURATION -o /app/p
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
-COPY jwt_public_dev.pem ./jwt_public_dev.pem
 ENTRYPOINT ["dotnet", "VolunteerService.dll"]

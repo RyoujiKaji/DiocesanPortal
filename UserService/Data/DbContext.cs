@@ -112,7 +112,7 @@
                       .IsRequired();
 
                 entity.Property(e => e.TokenHash)
-                      .HasMaxLength(128) // достаточно для SHA-256 в hex (64 символа) или base64
+                      .HasMaxLength(128) 
                       .IsRequired();
 
                 // Уникальный индекс по token_hash для быстрого поиска при POST /auth/refresh

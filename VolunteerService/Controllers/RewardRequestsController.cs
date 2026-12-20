@@ -1,12 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using VolunteerService.Common;
 using VolunteerService.Contracts.Requests;
 using VolunteerService.Contracts.Responses;
 using VolunteerService.Services;
+using VolunteerService.Services.Interfaces;
 
 namespace VolunteerService.Controllers
 {

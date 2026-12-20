@@ -18,18 +18,6 @@ namespace UserService.Controllers
             _userService = userService;
         }
 
-        private static ProblemDetails MakeProblem(int statusCode, string code, string detail)
-        {
-            var problem = new ProblemDetails
-            {
-                Status = statusCode,
-                Title = code,
-                Detail = detail,
-            };
-            problem.Extensions["code"] = code;
-            return problem;
-        }
-
         [HttpGet("me")]
         [ProducesResponseType(typeof(UserDto), 200)]
         [ProducesResponseType(typeof(ProblemDetails), 401)]
@@ -44,7 +32,7 @@ namespace UserService.Controllers
             catch (UnauthenticatedException)
             {
                 Response.StatusCode = 401;
-                return new ObjectResult(MakeProblem(401, "UNAUTHENTICATED", "User is not authenticated"));
+                return this.Unauthenticated();
             }
 
             try
@@ -55,7 +43,7 @@ namespace UserService.Controllers
             catch (AppException ex)
             {
                 Response.StatusCode = ex.StatusCode;
-                return new ObjectResult(MakeProblem(ex.StatusCode, ex.Code, ex.Message));
+                return this.ProblemFromAppException(ex);
             }
         }
 
@@ -74,7 +62,7 @@ namespace UserService.Controllers
             catch (UnauthenticatedException)
             {
                 Response.StatusCode = 401;
-                return new ObjectResult(MakeProblem(401, "UNAUTHENTICATED", "User is not authenticated"));
+                return this.Unauthenticated();
             }
 
             try
@@ -85,7 +73,7 @@ namespace UserService.Controllers
             catch (AppException ex)
             {
                 Response.StatusCode = ex.StatusCode;
-                return new ObjectResult(MakeProblem(ex.StatusCode, ex.Code, ex.Message));
+                return this.ProblemFromAppException(ex);
             }
         }
 
@@ -107,13 +95,13 @@ namespace UserService.Controllers
             catch (UnauthenticatedException)
             {
                 Response.StatusCode = 401;
-                return new ObjectResult(MakeProblem(401, "UNAUTHENTICATED", "User is not authenticated"));
+                return this.Unauthenticated();
             }
 
             if (HttpContext.IsStaff())
             {
                 Response.StatusCode = 403;
-                return new ObjectResult(MakeProblem(403, "FORBIDDEN", "Staff cannot upgrade to volunteer"));
+                return this.ForbiddenResult();
             }
 
             try
@@ -124,11 +112,11 @@ namespace UserService.Controllers
             catch (AppException ex)
             {
                 Response.StatusCode = ex.StatusCode;
-                return new ObjectResult(MakeProblem(ex.StatusCode, ex.Code, ex.Message));
+                return this.ProblemFromAppException(ex);
             }
         }
 
-[HttpGet("display")]
+        [HttpGet("display")]
         [ProducesResponseType(typeof(UserShortDto[]), 200)]
         [ProducesResponseType(typeof(ProblemDetails), 400)]
         [ProducesResponseType(typeof(ProblemDetails), 401)]
@@ -138,7 +126,7 @@ namespace UserService.Controllers
             if (!HttpContext.IsStaff())
             {
                 Response.StatusCode = 403;
-                return new ObjectResult(MakeProblem(403, "FORBIDDEN", "Access denied"));
+                return this.ForbiddenResult();
             }
 
             IEnumerable<string>? idList = null;
@@ -149,7 +137,7 @@ namespace UserService.Controllers
                 if (idList.Count() > 500)
                 {
                     Response.StatusCode = 400;
-                    return new ObjectResult(MakeProblem(400, "TOO_MANY_IDS", "Maximum 500 ids per request"));
+                    return this.MakeProblem(400, "TOO_MANY_IDS", "Maximum 500 ids per request");
                 }
             }
 
@@ -166,7 +154,7 @@ namespace UserService.Controllers
             if (!HttpContext.IsStaff())
             {
                 Response.StatusCode = 403;
-                return new ObjectResult(MakeProblem(403, "FORBIDDEN", "Access denied"));
+                return this.ForbiddenResult();
             }
 
             var users = await _userService.GetAllAsync(ct);
@@ -187,14 +175,14 @@ namespace UserService.Controllers
                 if (userId == null)
                 {
                     Response.StatusCode = 401;
-                    return new ObjectResult(MakeProblem(401, "UNAUTHENTICATED", "User is not authenticated"));
+                    return this.Unauthenticated();
                 }
 
                 //посимвольное сравнение без учета языка системы
                 if (!string.Equals(userId, id, System.StringComparison.Ordinal))
                 {
                     Response.StatusCode = 403;
-                    return new ObjectResult(MakeProblem(403, "FORBIDDEN", "Access denied"));
+                    return this.ForbiddenResult();
                 }
             }
 
@@ -206,7 +194,7 @@ namespace UserService.Controllers
             catch (AppException ex)
             {
                 Response.StatusCode = ex.StatusCode;
-                return new ObjectResult(MakeProblem(ex.StatusCode, ex.Code, ex.Message));
+                return this.ProblemFromAppException(ex);
             }
         }
     }

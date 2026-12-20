@@ -22,12 +22,26 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 401)]
         public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out _))
+            string userId;
+            try
             {
-                return Unauthenticated();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
-            return Ok(await _eventService.GetAllAsync(cancellationToken));
+            try
+            {
+                return Ok(await _eventService.GetAllAsync(cancellationToken));
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
         }
 
         [HttpGet("{id}")]
@@ -36,12 +50,26 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 404)]
         public async Task<IActionResult> GetById(string id, CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out _))
+            string userId;
+            try
             {
-                return Unauthenticated();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
-            return Ok(await _eventService.GetByIdAsync(id, cancellationToken));
+            try
+            {
+                return Ok(await _eventService.GetByIdAsync(id, cancellationToken));
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
         }
 
         [HttpGet("{id}/seats-left")]
@@ -50,12 +78,26 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 404)]
         public async Task<IActionResult> GetSeatsLeft(string id, CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out _))
+            string userId;
+            try
             {
-                return Unauthenticated();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
-            return Ok(await _eventService.GetSeatsLeftAsync(id, cancellationToken));
+            try
+            {
+                return Ok(await _eventService.GetSeatsLeftAsync(id, cancellationToken));
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
         }
 
         [HttpPost]
@@ -65,18 +107,33 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 403)]
         public async Task<IActionResult> Create([FromBody] CreateEventRequest request, CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out _))
+            string userId;
+            try
             {
-                return Unauthenticated();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
             if (!HttpContext.IsStaff())
             {
-                return Forbidden();
+                Response.StatusCode = 403;
+                return this.ForbiddenResult();
             }
 
-            var eventDto = await _eventService.CreateAsync(request, cancellationToken);
-            return CreatedAtAction(nameof(GetById), new { id = eventDto.Id }, eventDto);
+            try
+            {
+                var eventDto = await _eventService.CreateAsync(request, cancellationToken);
+                return CreatedAtAction(nameof(GetById), new { id = eventDto.Id }, eventDto);
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
         }
 
         [HttpPatch("{id}")]
@@ -87,17 +144,32 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 404)]
         public async Task<IActionResult> Update(string id, [FromBody] UpdateEventRequest request, CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out _))
+            string userId;
+            try
             {
-                return Unauthenticated();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
             if (!HttpContext.IsStaff())
             {
-                return Forbidden();
+                Response.StatusCode = 403;
+                return this.ForbiddenResult();
             }
 
-            return Ok(await _eventService.UpdateAsync(id, request, cancellationToken));
+            try
+            {
+                return Ok(await _eventService.UpdateAsync(id, request, cancellationToken));
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
         }
 
         [HttpDelete("{id}")]
@@ -107,44 +179,33 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 404)]
         public async Task<IActionResult> Delete(string id, CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out _))
+            string userId;
+            try
             {
-                return Unauthenticated();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
             if (!HttpContext.IsStaff())
             {
-                return Forbidden();
+                Response.StatusCode = 403;
+                return this.ForbiddenResult();
             }
 
-            await _eventService.DeleteAsync(id, cancellationToken);
-            return NoContent();
-        }
-
-        private bool TryGetUser(out string userId)
-        {
             try
             {
-                userId = HttpContext.GetUserId();
-                return true;
+                await _eventService.DeleteAsync(id, cancellationToken);
+                return NoContent();
             }
-            catch (UnauthenticatedException)
+            catch (AppException ex)
             {
-                userId = string.Empty;
-                return false;
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
             }
         }
-
-        private ObjectResult Unauthenticated() =>
-            new(EventProblemDetailsFactory.Unauthenticated())
-            {
-                StatusCode = StatusCodes.Status401Unauthorized
-            };
-
-        private ObjectResult Forbidden() =>
-            new(EventProblemDetailsFactory.Forbidden())
-            {
-                StatusCode = StatusCodes.Status403Forbidden
-            };
     }
 }

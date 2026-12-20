@@ -28,9 +28,8 @@ namespace EventService.Controllers
             catch (AppException ex)
             {
                 Response.StatusCode = ex.StatusCode;
-                return new ObjectResult(EventProblemDetailsFactory.FromAppException(ex));
+                return this.ProblemFromAppException(ex);
             }
-
         }
     }
 }

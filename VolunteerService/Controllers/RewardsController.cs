@@ -30,7 +30,7 @@ namespace VolunteerService.Controllers
             }
             catch (UnauthenticatedException)
             {
-                return Unauthorized(VolunteerService.Common.ProblemDetailsFactory.Create(401, "UNAUTHENTICATED", "User is not authenticated", "UNAUTHENTICATED"));
+                return this.Unauthenticated();
             }
 
             var rewards = await _volunteerService.GetRewardsAsync(ct);

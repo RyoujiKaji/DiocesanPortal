@@ -38,12 +38,12 @@ namespace VolunteerService.Controllers
             }
             catch (UnauthenticatedException)
             {
-                return Unauthorized(VolunteerService.Common.ProblemDetailsFactory.Create(401, "UNAUTHENTICATED", "User is not authenticated", "UNAUTHENTICATED"));
+                return this.Unauthenticated();
             }
 
             if (!HttpContext.IsVolunteer())
             {
-                return new ObjectResult(VolunteerService.Common.ProblemDetailsFactory.Forbidden()) { StatusCode = 403 };
+                return this.ForbiddenResult();
             }
 
             var recipientEmail = HttpContext.GetClaim("email") ?? string.Empty;
@@ -68,12 +68,12 @@ namespace VolunteerService.Controllers
             }
             catch (UnauthenticatedException)
             {
-                return Unauthorized(VolunteerService.Common.ProblemDetailsFactory.Create(401, "UNAUTHENTICATED", "User is not authenticated", "UNAUTHENTICATED"));
+                return this.Unauthenticated();
             }
 
             if (!HttpContext.IsVolunteer())
             {
-                return new ObjectResult(VolunteerService.Common.ProblemDetailsFactory.Forbidden()) { StatusCode = 403 };
+                return this.ForbiddenResult();
             }
 
             var requests = await _volunteerService.GetRewardRequestsByUserAsync(userId, ct);
@@ -88,7 +88,7 @@ namespace VolunteerService.Controllers
         {
             if (!HttpContext.IsStaff())
             {
-                return new ObjectResult(VolunteerService.Common.ProblemDetailsFactory.Forbidden()) { StatusCode = 403 };
+                return this.ForbiddenResult();
             }
 
             var requests = await _volunteerService.GetAllRewardRequestsAsync(ct);
@@ -104,7 +104,7 @@ namespace VolunteerService.Controllers
         {
             if (!HttpContext.IsStaff())
             {
-                return new ObjectResult(VolunteerService.Common.ProblemDetailsFactory.Forbidden()) { StatusCode = 403 };
+                return this.ForbiddenResult();
             }
 
             try
@@ -114,8 +114,7 @@ namespace VolunteerService.Controllers
             }
             catch (AppException ex)
             {
-                return new ObjectResult(VolunteerService.Common.ProblemDetailsFactory.Create(ex.StatusCode, ex.Code, ex.Message, ex.Code))
-                { StatusCode = ex.StatusCode };
+                return this.ProblemFromAppException(ex);
             }
         }
 
@@ -129,7 +128,7 @@ namespace VolunteerService.Controllers
         {
             if (!HttpContext.IsStaff())
             {
-                return new ObjectResult(VolunteerService.Common.ProblemDetailsFactory.Forbidden()) { StatusCode = 403 };
+                return this.ForbiddenResult();
             }
 
             try
@@ -139,8 +138,7 @@ namespace VolunteerService.Controllers
             }
             catch (AppException ex)
             {
-                return new ObjectResult(VolunteerService.Common.ProblemDetailsFactory.Create(ex.StatusCode, ex.Code, ex.Message, ex.Code))
-                { StatusCode = ex.StatusCode };
+                return this.ProblemFromAppException(ex);
             }
         }
 
@@ -154,7 +152,7 @@ namespace VolunteerService.Controllers
         {
             if (!HttpContext.IsStaff())
             {
-                return new ObjectResult(VolunteerService.Common.ProblemDetailsFactory.Forbidden()) { StatusCode = 403 };
+                return this.ForbiddenResult();
             }
 
             try
@@ -164,8 +162,7 @@ namespace VolunteerService.Controllers
             }
             catch (AppException ex)
             {
-                return new ObjectResult(VolunteerService.Common.ProblemDetailsFactory.Create(ex.StatusCode, ex.Code, ex.Message, ex.Code))
-                { StatusCode = ex.StatusCode };
+                return this.ProblemFromAppException(ex);
             }
         }
     }

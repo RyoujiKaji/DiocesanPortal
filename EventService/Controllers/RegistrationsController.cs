@@ -8,8 +8,15 @@ namespace EventService.Controllers
 {
     [ApiController]
     [Route("registrations")]
-    public class RegistrationsController(IRegistrationService registrationService) : ControllerBase
+    public class RegistrationsController : ControllerBase
     {
+        private readonly IRegistrationService _registrationService;
+
+        public RegistrationsController(IRegistrationService registrationService)
+        {
+            _registrationService = registrationService;
+        }
+
         [HttpPost]
         [ProducesResponseType(typeof(RegistrationDto), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -18,18 +25,33 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> Create(CreateRegistrationRequest request, CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out var userId))
+            string userId;
+            try
             {
-                return Unauthenticated();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
             if (HttpContext.IsStaff())
             {
-                return Forbidden();
+                Response.StatusCode = 403;
+                return this.ForbiddenResult();
             }
 
-            var dto = await registrationService.CreateAsync(userId, request.Role, request.EventId, cancellationToken);
-            return StatusCode(StatusCodes.Status201Created, dto);
+            try
+            {
+                var dto = await _registrationService.CreateAsync(userId, request.Role, request.EventId, cancellationToken);
+                return StatusCode(StatusCodes.Status201Created, dto);
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
         }
 
         [HttpGet("me")]
@@ -37,12 +59,26 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetMine(CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out var userId))
+            string userId;
+            try
             {
-                return Unauthenticated();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
-            return Ok(await registrationService.GetMineAsync(userId, cancellationToken));
+            try
+            {
+                return Ok(await _registrationService.GetMineAsync(userId, cancellationToken));
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
         }
 
         [HttpGet("me/by-event/{eventId}")]
@@ -51,12 +87,26 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetMineForEvent(string eventId, CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out var userId))
+            string userId;
+            try
             {
-                return Unauthenticated();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
-            return Ok(await registrationService.GetMineForEventAsync(userId, eventId, cancellationToken));
+            try
+            {
+                return Ok(await _registrationService.GetMineForEventAsync(userId, eventId, cancellationToken));
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
         }
 
         [HttpGet("by-event/{eventId}")]
@@ -66,17 +116,32 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetByEvent(string eventId, CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out _))
+            string userId;
+            try
             {
-                return Unauthenticated();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
             if (!HttpContext.IsStaff())
             {
-                return Forbidden();
+                Response.StatusCode = 403;
+                return this.ForbiddenResult();
             }
 
-            return Ok(await registrationService.GetByEventAsync(eventId, cancellationToken));
+            try
+            {
+                return Ok(await _registrationService.GetByEventAsync(eventId, cancellationToken));
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
         }
 
         [HttpPost("{id}/approve")]
@@ -87,12 +152,32 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> Approve(string id, CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out _) || !HttpContext.IsStaff())
+            string userId;
+            try
             {
-                return UnauthorizedOrForbidden();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
-            return Ok(await registrationService.ApproveAsync(id, cancellationToken));
+            if (!HttpContext.IsStaff())
+            {
+                Response.StatusCode = 403;
+                return this.ForbiddenResult();
+            }
+
+            try
+            {
+                return Ok(await _registrationService.ApproveAsync(id, cancellationToken));
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
         }
 
         [HttpPost("{id}/reject")]
@@ -103,12 +188,32 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> Reject(string id, CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out _) || !HttpContext.IsStaff())
+            string userId;
+            try
             {
-                return UnauthorizedOrForbidden();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
-            return Ok(await registrationService.RejectAsync(id, cancellationToken));
+            if (!HttpContext.IsStaff())
+            {
+                Response.StatusCode = 403;
+                return this.ForbiddenResult();
+            }
+
+            try
+            {
+                return Ok(await _registrationService.RejectAsync(id, cancellationToken));
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
         }
 
         [HttpPost("{id}/attendance")]
@@ -120,12 +225,32 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> Attendance(string id, AttendanceRequest request, CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out _) || !HttpContext.IsStaff())
+            string userId;
+            try
             {
-                return UnauthorizedOrForbidden();
+                userId = HttpContext.GetUserId();
+            }
+            catch (UnauthenticatedException)
+            {
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
             }
 
-            return Ok(await registrationService.AttendanceAsync(id, request.Attended, cancellationToken));
+            if (!HttpContext.IsStaff())
+            {
+                Response.StatusCode = 403;
+                return this.ForbiddenResult();
+            }
+
+            try
+            {
+                return Ok(await _registrationService.AttendanceAsync(id, request.Attended, cancellationToken));
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
         }
 
         [HttpPost("{id}/cancel")]
@@ -136,45 +261,26 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> Cancel(string id, CancellationToken cancellationToken)
         {
-            if (!TryGetUser(out var userId))
-            {
-                return Unauthenticated();
-            }
-
-            return Ok(await registrationService.CancelAsync(id, userId, cancellationToken));
-        }
-
-        private bool TryGetUser(out string userId)
-        {
+            string userId;
             try
             {
                 userId = HttpContext.GetUserId();
-                return true;
             }
             catch (UnauthenticatedException)
             {
-                userId = string.Empty;
-                return false;
+                Response.StatusCode = 401;
+                return this.Unauthenticated();
+            }
+
+            try
+            {
+                return Ok(await _registrationService.CancelAsync(id, userId, cancellationToken));
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
             }
         }
-
-        private ObjectResult UnauthorizedOrForbidden()
-        {
-            return TryGetUser(out _)
-                ? Forbidden()
-                : Unauthenticated();
-        }
-
-        private ObjectResult Unauthenticated() =>
-            new(EventProblemDetailsFactory.Unauthenticated())
-            {
-                StatusCode = StatusCodes.Status401Unauthorized
-            };
-
-        private ObjectResult Forbidden() =>
-            new(EventProblemDetailsFactory.Forbidden())
-            {
-                StatusCode = StatusCodes.Status403Forbidden
-            };
     }
 }

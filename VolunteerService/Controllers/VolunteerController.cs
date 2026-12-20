@@ -22,10 +22,6 @@ namespace VolunteerService.Controllers
             _volunteerService = volunteerService;
         }
 
-        private static IActionResult Problem(AppException ex) =>
-            new ObjectResult(VolunteerService.Common.ProblemDetailsFactory.Create(ex.StatusCode, ex.Code, ex.Message, ex.Code))
-            { StatusCode = ex.StatusCode };
-
         [HttpPost("profile")]
         [ProducesResponseType(typeof(VolunteerBalanceDto), 200)]
         [ProducesResponseType(typeof(ProblemDetails), 401)]
@@ -39,12 +35,12 @@ namespace VolunteerService.Controllers
             }
             catch (UnauthenticatedException)
             {
-                return Unauthorized(VolunteerService.Common.ProblemDetailsFactory.Create(401, "UNAUTHENTICATED", "User is not authenticated", "UNAUTHENTICATED"));
+                return this.Unauthenticated();
             }
 
             if (!HttpContext.IsVolunteer())
             {
-                return ForbiddenResult();
+                return this.ForbiddenResult();
             }
 
             var balance = await _volunteerService.GetOrCreateProfileAsync(userId, ct);
@@ -64,12 +60,12 @@ namespace VolunteerService.Controllers
             }
             catch (UnauthenticatedException)
             {
-                return Unauthorized(VolunteerService.Common.ProblemDetailsFactory.Create(401, "UNAUTHENTICATED", "User is not authenticated", "UNAUTHENTICATED"));
+                return this.Unauthenticated();
             }
 
             if (!HttpContext.IsVolunteer())
             {
-                return ForbiddenResult();
+                return this.ForbiddenResult();
             }
 
             var balance = await _volunteerService.GetBalanceAsync(userId, ct);
@@ -94,7 +90,7 @@ namespace VolunteerService.Controllers
 
             if (!HttpContext.IsStaff())
             {
-                return ForbiddenResult();
+                return this.ForbiddenResult();
             }
 
             var userIds = ParseUserIds(Request.Query["userIds"]);
@@ -115,7 +111,7 @@ namespace VolunteerService.Controllers
             }
             catch (UnauthenticatedException)
             {
-                return Unauthorized(VolunteerService.Common.ProblemDetailsFactory.Create(401, "UNAUTHENTICATED", "User is not authenticated", "UNAUTHENTICATED"));
+                return this.Unauthenticated();
             }
 
             var isStaff = HttpContext.IsStaff();
@@ -123,7 +119,7 @@ namespace VolunteerService.Controllers
 
             if (!isStaff && !string.IsNullOrEmpty(targetUserId))
             {
-                return ForbiddenResult();
+                return this.ForbiddenResult();
             }
 
             var effectiveUserId = isStaff && !string.IsNullOrEmpty(targetUserId) ? targetUserId : userId;
@@ -147,12 +143,12 @@ namespace VolunteerService.Controllers
             }
             catch (UnauthenticatedException)
             {
-                return Unauthorized(VolunteerService.Common.ProblemDetailsFactory.Create(401, "UNAUTHENTICATED", "User is not authenticated", "UNAUTHENTICATED"));
+                return this.Unauthenticated();
             }
 
             if (!HttpContext.IsStaff())
             {
-                return ForbiddenResult();
+                return this.ForbiddenResult();
             }
 
             try
@@ -162,12 +158,9 @@ namespace VolunteerService.Controllers
             }
             catch (AppException ex)
             {
-                return Problem(ex);
+                return this.ProblemFromAppException(ex);
             }
         }
-
-        private static IActionResult ForbiddenResult() =>
-            new ObjectResult(VolunteerService.Common.ProblemDetailsFactory.Forbidden()) { StatusCode = 403 };
 
         private static IList<string> ParseUserIds(Microsoft.Extensions.Primitives.StringValues values)
         {

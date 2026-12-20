@@ -6,10 +6,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EventService.Services
 {
-    public class ReminderScheduler(
-        IServiceScopeFactory scopeFactory,
-        ILogger<ReminderScheduler> logger) : BackgroundService
+    public class ReminderScheduler : BackgroundService
     {
+        private readonly IServiceScopeFactory _scopeFactory;
+        private readonly ILogger<ReminderScheduler> _logger;
+
+        public ReminderScheduler(
+            IServiceScopeFactory scopeFactory,
+            ILogger<ReminderScheduler> logger)
+        {
+            _scopeFactory = scopeFactory;
+            _logger = logger;
+        }
+
         private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
         private static readonly TimeSpan WindowBefore = TimeSpan.FromMinutes(5);
         private static readonly TimeSpan WindowAfter = TimeSpan.FromMinutes(5);
@@ -30,14 +39,14 @@ namespace EventService.Services
                 }
                 catch (Exception ex)
                 {
-                    logger.LogError(ex, "Reminder scan failed");
+                    _logger.LogError(ex, "Reminder scan failed");
                 }
             }
         }
 
         private async Task ScanAsync(CancellationToken cancellationToken)
         {
-            using var scope = scopeFactory.CreateScope();
+            using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var publishEndpoint = scope.ServiceProvider.GetRequiredService<IPublishEndpoint>();
 
@@ -79,14 +88,14 @@ namespace EventService.Services
                 try
                 {
                     await publishEndpoint.Publish(message, cancellationToken);
-                    logger.LogInformation(
+                    _logger.LogInformation(
                         "Published ReminderDue for registration {RegistrationId} for event {EventId}",
                         registration.Id,
                         registration.EventId);
                 }
                 catch (Exception ex)
                 {
-                    logger.LogWarning(
+                    _logger.LogWarning(
                         ex,
                         "Failed to publish ReminderDue for registration {RegistrationId}",
                         registration.Id);

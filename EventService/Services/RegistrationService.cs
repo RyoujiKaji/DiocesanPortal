@@ -10,11 +10,22 @@ using EventModel = EventService.Data.Models.Event;
 
 namespace EventService.Services
 {
-    public class RegistrationService(
-        AppDbContext db,
-        IPublishEndpoint publishEndpoint,
-        ILogger<RegistrationService> logger) : IRegistrationService
+    public class RegistrationService : IRegistrationService
     {
+        private readonly AppDbContext _db;
+        private readonly IPublishEndpoint _publishEndpoint;
+        private readonly ILogger<RegistrationService> _logger;
+
+        public RegistrationService(
+            AppDbContext db,
+            IPublishEndpoint publishEndpoint,
+            ILogger<RegistrationService> logger)
+        {
+            _db = db;
+            _publishEndpoint = publishEndpoint;
+            _logger = logger;
+        }
+
         private static readonly RegistrationStatus[] ActiveStatuses =
         [
             RegistrationStatus.Pending,
@@ -28,14 +39,14 @@ namespace EventService.Services
             string eventId,
             CancellationToken cancellationToken = default)
         {
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
-            var ev = await db.Events
+            var ev = await _db.Events
                 .FromSqlInterpolated($"SELECT * FROM events WHERE id = {eventId} FOR UPDATE")
                 .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new AppException(404, "EVENT_NOT_FOUND", "Event not found");
 
-            var duplicate = await db.Registrations.AnyAsync(
+            var duplicate = await _db.Registrations.AnyAsync(
                 r => r.EventId == ev.Id && r.UserId == userId && r.Status != RegistrationStatus.Cancelled,
                 cancellationToken);
 
@@ -49,7 +60,7 @@ namespace EventService.Services
                 throw new AppException(409, "VOLUNTEER_RECRUITMENT_CLOSED", "Volunteer recruitment is closed for this event");
             }
 
-            var occupied = await db.Registrations.CountAsync(
+            var occupied = await _db.Registrations.CountAsync(
                 r => r.EventId == ev.Id && r.Role == role && ActiveStatuses.Contains(r.Status),
                 cancellationToken);
 
@@ -77,11 +88,11 @@ namespace EventService.Services
                 UpdatedAt = now
             };
 
-            db.Registrations.Add(registration);
+            _db.Registrations.Add(registration);
 
             try
             {
-                await db.SaveChangesAsync(cancellationToken);
+                await _db.SaveChangesAsync(cancellationToken);
             }
             catch (DbUpdateException ex) when (IsDuplicateRegistration(ex))
             {
@@ -102,7 +113,7 @@ namespace EventService.Services
             string userId,
             CancellationToken cancellationToken = default)
         {
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
             var registration = await LockRegistrationAsync(registrationId, cancellationToken)
                 ?? throw new AppException(404, "REGISTRATION_NOT_FOUND", "Registration not found");
@@ -112,7 +123,7 @@ namespace EventService.Services
                 throw new AppException(403, "FORBIDDEN", "Cannot cancel someone else's registration");
             }
 
-            var ev = await db.Events.AsNoTracking().FirstOrDefaultAsync(
+            var ev = await _db.Events.AsNoTracking().FirstOrDefaultAsync(
                 e => e.Id == registration.EventId,
                 cancellationToken)
                 ?? throw new AppException(404, "EVENT_NOT_FOUND", "Event not found");
@@ -130,7 +141,7 @@ namespace EventService.Services
             registration.Status = RegistrationStatus.Cancelled;
             registration.UpdatedAt = DateTimeOffset.UtcNow;
 
-            await db.SaveChangesAsync(cancellationToken);
+            await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
             var projection = await GetProjectionAsync(registration.UserId, cancellationToken);
@@ -142,7 +153,7 @@ namespace EventService.Services
 
         public async Task<IReadOnlyList<RegistrationDto>> GetMineAsync(string userId, CancellationToken cancellationToken = default)
         {
-            var registrations = await db.Registrations
+            var registrations = await _db.Registrations
                 .AsNoTracking()
                 .Where(r => r.UserId == userId)
                 .OrderByDescending(r => r.CreatedAt)
@@ -157,7 +168,7 @@ namespace EventService.Services
             string eventId,
             CancellationToken cancellationToken = default)
         {
-            var registration = await db.Registrations
+            var registration = await _db.Registrations
                 .AsNoTracking()
                 .Where(r => r.UserId == userId && r.EventId == eventId && r.Status != RegistrationStatus.Cancelled)
                 .OrderByDescending(r => r.CreatedAt)
@@ -170,7 +181,7 @@ namespace EventService.Services
 
         public async Task<IReadOnlyList<RegistrationDto>> GetByEventAsync(string eventId, CancellationToken cancellationToken = default)
         {
-            var eventExists = await db.Events.AsNoTracking().AnyAsync(
+            var eventExists = await _db.Events.AsNoTracking().AnyAsync(
                 e => e.Id == eventId,
                 cancellationToken);
 
@@ -179,7 +190,7 @@ namespace EventService.Services
                 throw new AppException(404, "EVENT_NOT_FOUND", "Event not found");
             }
 
-            var registrations = await db.Registrations
+            var registrations = await _db.Registrations
                 .AsNoTracking()
                 .Where(r => r.EventId == eventId)
                 .OrderByDescending(r => r.CreatedAt)
@@ -206,12 +217,12 @@ namespace EventService.Services
         {
             var target = attended ? RegistrationStatus.Attended : RegistrationStatus.Approved;
 
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
             var registration = await LockRegistrationAsync(registrationId, cancellationToken)
                 ?? throw new AppException(404, "REGISTRATION_NOT_FOUND", "Registration not found");
 
-            var ev = await db.Events.AsNoTracking().FirstOrDefaultAsync(
+            var ev = await _db.Events.AsNoTracking().FirstOrDefaultAsync(
                 e => e.Id == registration.EventId,
                 cancellationToken)
                 ?? throw new AppException(404, "EVENT_NOT_FOUND", "Event not found");
@@ -235,7 +246,7 @@ namespace EventService.Services
             registration.Status = target;
             registration.UpdatedAt = DateTimeOffset.UtcNow;
 
-            await db.SaveChangesAsync(cancellationToken);
+            await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
             var projection = await GetProjectionAsync(registration.UserId, cancellationToken);
@@ -250,7 +261,7 @@ namespace EventService.Services
             RegistrationStatus target,
             CancellationToken cancellationToken)
         {
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
             var registration = await LockRegistrationAsync(registrationId, cancellationToken)
                 ?? throw new AppException(404, "REGISTRATION_NOT_FOUND", "Registration not found");
@@ -266,7 +277,7 @@ namespace EventService.Services
                 throw new AppException(409, "INVALID_STATUS", "Only pending registrations can be approved or rejected");
             }
 
-            var ev = await db.Events.AsNoTracking().FirstOrDefaultAsync(
+            var ev = await _db.Events.AsNoTracking().FirstOrDefaultAsync(
                 e => e.Id == registration.EventId,
                 cancellationToken)
                 ?? throw new AppException(404, "EVENT_NOT_FOUND", "Event not found");
@@ -274,7 +285,7 @@ namespace EventService.Services
             registration.Status = target;
             registration.UpdatedAt = DateTimeOffset.UtcNow;
 
-            await db.SaveChangesAsync(cancellationToken);
+            await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
             var projection = await GetProjectionAsync(registration.UserId, cancellationToken);
@@ -286,14 +297,14 @@ namespace EventService.Services
 
         private async Task<Registration?> LockRegistrationAsync(string registrationId, CancellationToken cancellationToken)
         {
-            return await db.Registrations
+            return await _db.Registrations
                 .FromSqlInterpolated($"SELECT * FROM registrations WHERE id = {registrationId} FOR UPDATE")
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
         private async Task<UserProjection?> GetProjectionAsync(string userId, CancellationToken cancellationToken)
         {
-            return await db.UserProjections
+            return await _db.UserProjections
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
         }
@@ -368,12 +379,12 @@ namespace EventService.Services
         {
             try
             {
-                await publishEndpoint.Publish(message, cancellationToken);
-                logger.LogInformation("Published {Message} for registration {RegistrationId}", messageName, registrationId);
+                await _publishEndpoint.Publish(message, cancellationToken);
+                _logger.LogInformation("Published {Message} for registration {RegistrationId}", messageName, registrationId);
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "Failed to publish {Message} for registration {RegistrationId}", messageName, registrationId);
+                _logger.LogWarning(ex, "Failed to publish {Message} for registration {RegistrationId}", messageName, registrationId);
             }
         }
 

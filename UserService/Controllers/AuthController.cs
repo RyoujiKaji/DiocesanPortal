@@ -20,18 +20,6 @@ namespace UserService.Controllers
             _refreshCookieSecure = configuration.GetValue("Auth:RefreshCookieSecure", true);
         }
 
-        private static ProblemDetails MakeProblem(int statusCode, string code, string detail)
-        {
-            var problem = new ProblemDetails
-            {
-                Status = statusCode,
-                Title = code,
-                Detail = detail,
-            };
-            problem.Extensions["code"] = code;
-            return problem;
-        }
-
         [HttpPost("register")]
         [ProducesResponseType(typeof(AuthResponse), 201)]
         [ProducesResponseType(typeof(ProblemDetails), 400)]
@@ -54,7 +42,7 @@ namespace UserService.Controllers
             catch (AppException ex)
             {
                 Response.StatusCode = ex.StatusCode;
-                return new ObjectResult(MakeProblem(ex.StatusCode, ex.Code, ex.Message));
+                return this.ProblemFromAppException(ex);
             }
         }
 
@@ -80,7 +68,7 @@ namespace UserService.Controllers
             catch (AppException ex)
             {
                 Response.StatusCode = ex.StatusCode;
-                return new ObjectResult(MakeProblem(ex.StatusCode, ex.Code, ex.Message));
+                return this.ProblemFromAppException(ex);
             }
         }
 
@@ -106,7 +94,7 @@ namespace UserService.Controllers
             catch (AppException ex)
             {
                 Response.StatusCode = ex.StatusCode;
-                return new ObjectResult(MakeProblem(ex.StatusCode, ex.Code, ex.Message));
+                return this.ProblemFromAppException(ex);
             }
         }
 

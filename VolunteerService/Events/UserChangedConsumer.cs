@@ -2,6 +2,7 @@ using Contracts.Events;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using VolunteerService.Data;
+using VolunteerService.Data.Models;
 
 namespace VolunteerService.Events
 {
@@ -13,13 +14,24 @@ namespace VolunteerService.Events
 
             await using var transaction = await db.Database.BeginTransactionAsync(context.CancellationToken);
 
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
-                INSERT INTO user_projections (user_id, full_name, email)
-                VALUES ({message.UserId}, {message.FullName}, {message.Email})
-                ON CONFLICT (user_id) DO UPDATE
-                SET full_name = EXCLUDED.full_name,
-                    email = EXCLUDED.email;
-                """, context.CancellationToken);
+            var existing = await db.UserProjections
+                .FirstOrDefaultAsync(p => p.UserId == message.UserId, context.CancellationToken);
+            if (existing != null)
+            {
+                existing.FullName = message.FullName;
+                existing.Email = message.Email;
+            }
+            else
+            {
+                db.UserProjections.Add(new UserProjection
+                {
+                    UserId = message.UserId,
+                    FullName = message.FullName,
+                    Email = message.Email,
+                });
+            }
+
+            await db.SaveChangesAsync(context.CancellationToken);
 
             await transaction.CommitAsync(context.CancellationToken);
 

@@ -20,7 +20,12 @@ builder.Services.AddControllers()
                 .SelectMany(pair => pair.Value!.Errors.Select(error => error.ErrorMessage))
                 .FirstOrDefault() ?? "The request is invalid.";
 
-            return new ObjectResult(EventProblemDetailsFactory.Validation(detail))
+            return new ObjectResult(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "VALIDATION_ERROR",
+                Detail = detail,
+            })
             {
                 StatusCode = StatusCodes.Status400BadRequest,
                 ContentTypes = { "application/problem+json" }
@@ -33,7 +38,6 @@ builder.Services.AddControllers()
             System.Text.Json.JsonNamingPolicy.SnakeCaseLower));
     });
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddProblemDetails();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
@@ -78,26 +82,6 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
-
-app.Use(async (context, next) =>
-{
-    try
-    {
-        await next();
-    }
-    catch (AppException ex)
-    {
-        if (context.Response.HasStarted)
-        {
-            throw;
-        }
-
-        context.Response.Clear();
-        context.Response.StatusCode = ex.StatusCode;
-        context.Response.ContentType = "application/problem+json";
-        await context.Response.WriteAsJsonAsync(EventProblemDetailsFactory.FromAppException(ex));
-    }
-});
 
 app.UseHttpsRedirection();
 app.UseAuthorization();

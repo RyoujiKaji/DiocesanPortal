@@ -19,14 +19,13 @@ namespace UserService.Services
             }
             else if (!string.IsNullOrEmpty(privateKeyPem))
             {
-                // Replace escaped \n (from env vars / .env files) with real newlines
+                // меняет \n в виде 2 символов на реальныйы символ переноса строки
                 pemContent = privateKeyPem.Replace("\\n", "\n");
             }
             else
             {
                 throw new InvalidOperationException(
-                    "Jwt:PrivateKey or Jwt:PrivateKeyPath not configured. " +
-                    "Set Jwt__PrivateKey environment variable or Jwt__PrivateKeyPath.");
+                    "Jwt:PrivateKey or Jwt:PrivateKeyPath not configured");
             }
 
             var rsa = RSA.Create();

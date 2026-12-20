@@ -36,7 +36,7 @@ namespace UserService.Services
                 throw new AppException(404, "NOT_FOUND", "User not found");
             }
 
-            return MapToDto(user);
+            return UserLogic.MapToDto(user);
         }
 
         public async Task<UserDto> UpdateMeAsync(string userId, UpdateMeRequest request,
@@ -88,9 +88,9 @@ namespace UserService.Services
             await _userRepository.UpdateAsync(user, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            await PublishUserChangedAsync(user, cancellationToken);
+            await UserLogic.PublishUserChangedAsync(_publishEndpoint, _logger, user, cancellationToken);
 
-            return MapToDto(user);
+            return UserLogic.MapToDto(user);
         }
 
         public async Task<UserDto> UpgradeToVolunteerAsync(string userId, UpgradeRequest? request,
@@ -107,7 +107,7 @@ namespace UserService.Services
                 throw new AppException(403, "FORBIDDEN", "Only participants can be upgraded to volunteers");
             }
 
-            var age = CalculateAge(participant.BirthDate);
+            var age = UserLogic.CalculateAge(participant.BirthDate);
             if (age < 12 || age > 100)
             {
                 throw new AppException(400, "VALIDATION_ERROR", "Age must be between 12 and 100 years to upgrade to volunteer");
@@ -133,9 +133,9 @@ namespace UserService.Services
                 var refreshed = await _userRepository.GetByIdAsync(userId, cancellationToken)
                     ?? throw new AppException(404, "NOT_FOUND", "User not found after upgrade");
 
-                await PublishUserChangedAsync(refreshed, cancellationToken);
+                await UserLogic.PublishUserChangedAsync(_publishEndpoint, _logger, refreshed, cancellationToken);
 
-                return MapToDto(refreshed);
+                return UserLogic.MapToDto(refreshed);
             }
             catch
             {
@@ -147,7 +147,7 @@ namespace UserService.Services
         public async Task<IReadOnlyList<UserDto>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             var users = await _userRepository.GetAllAsync(cancellationToken);
-            return users.Select(MapToDto).ToList();
+            return users.Select(UserLogic.MapToDto).ToList();
         }
 
         public async Task<IReadOnlyList<UserShortDto>> GetDisplayAsync(IEnumerable<string>? ids,
@@ -175,77 +175,25 @@ namespace UserService.Services
                 throw new AppException(404, "NOT_FOUND", "User not found");
             }
 
-            return MapToDto(user);
-        }
-
-        private static UserDto MapToDto(BaseUser user) => AuthService.MapToDto(user);
-
-        private async Task PublishUserChangedAsync(BaseUser user, CancellationToken cancellationToken)
-        {
-            if (_publishEndpoint == null) return;
-
-            try
-            {
-                await _publishEndpoint.Publish(new UserChanged(
-                    user.Id,
-                    user.FullName,
-                    user.Email), cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to publish UserChanged event for user {UserId}", user.Id);
-            }
+            return UserLogic.MapToDto(user);
         }
 
         public static void ValidateUpdateFields(UpdateMeRequest request, RegisteredRole role)
         {
             if (request.FullName != null)
             {
-                var trimmed = request.FullName.Trim();
-                if (trimmed.Length < 2)
-                {
-                    throw new AppException(400, "VALIDATION_ERROR", "Full name must be at least 2 characters");
-                }
-
-                var words = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (words.Length < 2)
-                {
-                    throw new AppException(400, "VALIDATION_ERROR", "Full name must contain at least 2 words");
-                }
-
-                if (trimmed.Length > 150)
-                {
-                    throw new AppException(400, "VALIDATION_ERROR", "Full name must not exceed 150 characters");
-                }
+                UserLogic.ValidateFullName(request.FullName);
             }
 
-            if (request.Phone != null &&
-                !System.Text.RegularExpressions.Regex.IsMatch(request.Phone, @"^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$"))
+            if (request.Phone != null)
             {
-                throw new AppException(400, "VALIDATION_ERROR", "Phone must be in format +7 (XXX) XXX-XX-XX");
+                UserLogic.ValidatePhone(request.Phone);
             }
 
             if (request.BirthDate.HasValue)
             {
-                var age = CalculateAge(request.BirthDate.Value);
-                var minAge = role == RegisteredRole.Volunteer ? 12 : 5;
-                if (age < minAge || age > 100)
-                {
-                    throw new AppException(400, "VALIDATION_ERROR", $"Age must be between {minAge} and 100 years");
-                }
+                UserLogic.ValidateBirthDate(request.BirthDate, role);
             }
-        }
-
-        public static int CalculateAge(DateOnly birthDate)
-        {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var age = today.Year - birthDate.Year;
-            if (birthDate > today.AddYears(-age))
-            {
-                age--;
-            }
-
-            return age;
         }
     }
 }

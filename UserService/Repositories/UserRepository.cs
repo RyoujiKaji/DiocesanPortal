@@ -53,7 +53,7 @@ namespace UserService.Data.Repositories
         {
             var rows = await _context.Users
                 .AsNoTracking()
-                .Select(u => new { u.Id, u.FullName, u.Email, Role = u.Role })
+                .Select(u => new { u.Id, u.FullName, u.Email, u.Role })
                 .ToListAsync(cancellationToken);
 
             return rows.Select(u => new UserShortDto
@@ -72,7 +72,7 @@ namespace UserService.Data.Repositories
             var rows = await _context.Users
                 .AsNoTracking()
                 .Where(u => idsList.Contains(u.Id))
-                .Select(u => new { u.Id, u.FullName, u.Email, Role = u.Role })
+                .Select(u => new { u.Id, u.FullName, u.Email, u.Role })
                 .ToListAsync(cancellationToken);
 
             return rows.Select(u => new UserShortDto

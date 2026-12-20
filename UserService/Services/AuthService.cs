@@ -110,13 +110,13 @@ namespace UserService.Services
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
                 await _unitOfWork.CommitTransactionAsync(cancellationToken);
 
-                await PublishUserChangedAsync(user, cancellationToken);
+                await UserLogic.PublishUserChangedAsync(_publishEndpoint, _logger, user, cancellationToken);
 
                 var (accessToken, expiresAt) = _jwtTokenGenerator.GenerateAccessToken(user);
 
                 return new AuthResult
                 {
-                    UserDto = MapToDto(user),
+                    UserDto = UserLogic.MapToDto(user),
                     AccessToken = accessToken,
                     AccessTokenExpiresAt = expiresAt,
                     RefreshToken = refreshToken,
@@ -131,26 +131,8 @@ namespace UserService.Services
 
         private static void ValidateRegisterRequest(RegisterRequest request)
         {
-            if (string.IsNullOrWhiteSpace(request.FullName) || request.FullName.Trim().Length < 2)
-            {
-                throw new AppException(400, "VALIDATION_ERROR", "Full name must be at least 2 characters");
-            }
-
-            var words = request.FullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length < 2)
-            {
-                throw new AppException(400, "VALIDATION_ERROR", "Full name must contain at least 2 words");
-            }
-
-            if (request.FullName.Trim().Length > 150)
-            {
-                throw new AppException(400, "VALIDATION_ERROR", "Full name must not exceed 150 characters");
-            }
-
-            if (!System.Text.RegularExpressions.Regex.IsMatch(request.Phone ?? "", @"^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$"))
-            {
-                throw new AppException(400, "VALIDATION_ERROR", "Phone must be in format +7 (XXX) XXX-XX-XX");
-            }
+            UserLogic.ValidateFullName(request.FullName);
+            UserLogic.ValidatePhone(request.Phone);
 
             if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
             {
@@ -164,12 +146,10 @@ namespace UserService.Services
                 throw new AppException(400, "VALIDATION_ERROR", "Role must be 'participant' or 'volunteer'");
             }
 
-            var age = CalculateAge(request.BirthDate);
-            var minAge = request.Role.Equals("volunteer", StringComparison.OrdinalIgnoreCase) ? 12 : 5;
-            if (age < minAge || age > 100)
-            {
-                throw new AppException(400, "VALIDATION_ERROR", $"Age must be between {minAge} and 100 years");
-            }
+            var role = request.Role.Equals("volunteer", StringComparison.OrdinalIgnoreCase)
+                ? RegisteredRole.Volunteer
+                : RegisteredRole.Participant;
+            UserLogic.ValidateBirthDate(request.BirthDate, role);
         }
 
         private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
@@ -232,7 +212,7 @@ namespace UserService.Services
 
             return new AuthResult
             {
-                UserDto = MapToDto(user),
+                UserDto = UserLogic.MapToDto(user),
                 AccessToken = accessToken,
                 AccessTokenExpiresAt = expiresAt,
                 RefreshToken = refreshToken,
@@ -276,71 +256,6 @@ namespace UserService.Services
                     await _refreshSessionRepository.DeleteAsync(session, cancellationToken);
                     await _unitOfWork.SaveChangesAsync(cancellationToken);
                 }
-            }
-        }
-
-        public static int CalculateAge(DateOnly birthDate)
-        {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            var age = today.Year - birthDate.Year;
-            if (birthDate > today.AddYears(-age))
-            {
-                age--;
-            }
-
-            return age;
-        }
-
-        public static UserDto MapToDto(BaseUser user)
-        {
-            var dto = new UserDto
-            {
-                Id = user.Id,
-                Role = user.Role.ToString().ToLowerInvariant(),
-                FullName = user.FullName,
-                BirthDate = user.BirthDate,
-                VkId = user.VkId,
-                Phone = user.Phone,
-                Email = user.Email,
-                CreatedAt = user.CreatedAt,
-                UpdatedAt = user.UpdatedAt,
-            };
-
-            if (user is BaseMemberUser member)
-            {
-                dto.ParishOrSchool = member.ParishOrSchool;
-                dto.Status = member.Status.ToString().ToLowerInvariant();
-            }
-
-            if (user is VolunteerUser volunteer)
-            {
-                dto.DobroRuId = volunteer.DobroRuId;
-            }
-
-            if (user is StaffUser staff)
-            {
-                dto.Position = staff.Position;
-                dto.AppointedAt = staff.AppointedAt;
-                dto.Department = staff.Department;
-            }
-
-            return dto;
-        }
-
-        private async Task PublishUserChangedAsync(BaseUser user, CancellationToken cancellationToken)
-        {
-            if (_publishEndpoint == null) return;
-
-            try
-            {
-                await _publishEndpoint.Publish(new UserChanged(
-                    user.Id,
-                    user.FullName,
-                    user.Email), cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to publish UserChanged event for user {UserId}", user.Id);
             }
         }
     }

@@ -11,6 +11,7 @@ namespace UserService.Services
         private const int AccessTokenMinutes = 15;
 
         private readonly RsaSecurityKey _signingKey;
+
         private readonly string _issuer;
         private readonly string _audience;
 
@@ -22,8 +23,12 @@ namespace UserService.Services
             _audience = settings.Audience;
         }
 
+        /// <summary>
+        /// Формирует подписанный JWT для пользователя и возвращает готовую строку токена вместе с концом
+        /// </summary>
         public (string AccessToken, DateTimeOffset ExpiresAt) GenerateAccessToken(BaseUser user)
         {
+            // Связываем приватный ключ с алгоритмом RS256
             var signingCredentials = new SigningCredentials(
                 _signingKey,
                 SecurityAlgorithms.RsaSha256);
@@ -48,8 +53,10 @@ namespace UserService.Services
             };
 
             var tokenHandler = new JwtSecurityTokenHandler();
+            // Собирает токен и вычисляет подпись
             var token = tokenHandler.CreateToken(tokenDescriptor);
 
+            // Сериализует токен в header.payload.signature в Base64Url
             return (tokenHandler.WriteToken(token), expiresAt);
         }
     }

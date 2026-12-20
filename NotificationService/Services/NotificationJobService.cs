@@ -2,16 +2,10 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NotificationService.Data;
 using NotificationService.Data.Models;
+using NotificationService.Services.Interfaces;
 
 namespace NotificationService.Services
 {
-    public interface INotificationJobService
-    {
-        Task ProcessAsync(string dedupeKey, string templateCode, string? userId,
-            string recipientEmail, string recipientName, string subject, string body,
-            object payload, CancellationToken cancellationToken = default);
-    }
-
     public class NotificationJobService(AppDbContext db, ISmtpEmailSender sender, ILogger<NotificationJobService> logger) : INotificationJobService
     {
         public async Task ProcessAsync(string dedupeKey, string templateCode, string? userId,

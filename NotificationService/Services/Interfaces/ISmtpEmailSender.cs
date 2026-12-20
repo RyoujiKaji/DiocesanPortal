@@ -1,4 +1,4 @@
-namespace NotificationService.Services
+namespace NotificationService.Services.Interfaces
 {
     public interface ISmtpEmailSender
     {

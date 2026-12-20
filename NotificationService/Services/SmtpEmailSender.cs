@@ -3,6 +3,7 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
 using Microsoft.Extensions.Options;
+using NotificationService.Services.Interfaces;
 
 namespace NotificationService.Services
 {

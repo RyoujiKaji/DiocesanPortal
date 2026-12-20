@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using NotificationService.Data;
 using NotificationService.Events;
 using NotificationService.Services;
+using NotificationService.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 

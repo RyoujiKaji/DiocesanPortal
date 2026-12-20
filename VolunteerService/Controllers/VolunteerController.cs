@@ -78,16 +78,6 @@ namespace VolunteerService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 403)]
         public async Task<IActionResult> GetBalances(CancellationToken ct)
         {
-            string? userId;
-            try
-            {
-                userId = HttpContext.GetUserIdSafe();
-            }
-            catch
-            {
-                userId = null;
-            }
-
             if (!HttpContext.IsStaff())
             {
                 return this.ForbiddenResult();
@@ -136,16 +126,6 @@ namespace VolunteerService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 404)]
         public async Task<IActionResult> Accrue([FromBody] AccrueRequest request, CancellationToken ct)
         {
-            string staffUserId;
-            try
-            {
-                staffUserId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                return this.Unauthenticated();
-            }
-
             if (!HttpContext.IsStaff())
             {
                 return this.ForbiddenResult();
@@ -153,7 +133,7 @@ namespace VolunteerService.Controllers
 
             try
             {
-                var tx = await _volunteerService.AccrueAsync(staffUserId, request, ct);
+                var tx = await _volunteerService.AccrueAsync(request, ct);
                 return new CreatedResult("", tx);
             }
             catch (AppException ex)

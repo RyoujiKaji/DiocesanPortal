@@ -25,7 +25,7 @@ namespace VolunteerService.Services
         Task<IReadOnlyList<HourTransactionDto>> GetTransactionsAsync(string userId,
             CancellationToken cancellationToken = default);
 
-        Task<HourTransactionDto> AccrueAsync(string staffUserId, AccrueRequest request,
+        Task<HourTransactionDto> AccrueAsync(AccrueRequest request,
             CancellationToken cancellationToken = default);
 
         Task<RewardRequestDto> CreateRewardRequestAsync(string userId, string rewardId,
@@ -118,7 +118,7 @@ namespace VolunteerService.Services
             return transactions.Select(MapTransactionDto).ToList();
         }
 
-        public async Task<HourTransactionDto> AccrueAsync(string staffUserId, AccrueRequest request,
+        public async Task<HourTransactionDto> AccrueAsync(AccrueRequest request,
             CancellationToken cancellationToken = default)
         {
             if (request.Hours < 0 || request.Hours > 24)

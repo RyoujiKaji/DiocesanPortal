@@ -23,16 +23,6 @@ namespace VolunteerService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 401)]
         public async Task<IActionResult> GetRewards(CancellationToken ct)
         {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                return this.Unauthenticated();
-            }
-
             var rewards = await _volunteerService.GetRewardsAsync(ct);
             return Ok(rewards.ToArray());
         }

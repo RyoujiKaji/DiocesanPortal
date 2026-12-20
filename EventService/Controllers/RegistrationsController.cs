@@ -116,17 +116,6 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetByEvent(string eventId, CancellationToken cancellationToken)
         {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                Response.StatusCode = 401;
-                return this.Unauthenticated();
-            }
-
             if (!HttpContext.IsStaff())
             {
                 Response.StatusCode = 403;
@@ -152,17 +141,6 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> Approve(string id, CancellationToken cancellationToken)
         {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                Response.StatusCode = 401;
-                return this.Unauthenticated();
-            }
-
             if (!HttpContext.IsStaff())
             {
                 Response.StatusCode = 403;
@@ -188,17 +166,6 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> Reject(string id, CancellationToken cancellationToken)
         {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                Response.StatusCode = 401;
-                return this.Unauthenticated();
-            }
-
             if (!HttpContext.IsStaff())
             {
                 Response.StatusCode = 403;
@@ -225,17 +192,6 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> Attendance(string id, AttendanceRequest request, CancellationToken cancellationToken)
         {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                Response.StatusCode = 401;
-                return this.Unauthenticated();
-            }
-
             if (!HttpContext.IsStaff())
             {
                 Response.StatusCode = 403;

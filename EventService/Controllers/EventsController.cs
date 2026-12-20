@@ -22,17 +22,6 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 401)]
         public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
         {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                Response.StatusCode = 401;
-                return this.Unauthenticated();
-            }
-
             try
             {
                 return Ok(await _eventService.GetAllAsync(cancellationToken));
@@ -50,17 +39,6 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 404)]
         public async Task<IActionResult> GetById(string id, CancellationToken cancellationToken)
         {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                Response.StatusCode = 401;
-                return this.Unauthenticated();
-            }
-
             try
             {
                 return Ok(await _eventService.GetByIdAsync(id, cancellationToken));
@@ -78,17 +56,6 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 404)]
         public async Task<IActionResult> GetSeatsLeft(string id, CancellationToken cancellationToken)
         {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                Response.StatusCode = 401;
-                return this.Unauthenticated();
-            }
-
             try
             {
                 return Ok(await _eventService.GetSeatsLeftAsync(id, cancellationToken));
@@ -107,17 +74,6 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 403)]
         public async Task<IActionResult> Create([FromBody] CreateEventRequest request, CancellationToken cancellationToken)
         {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                Response.StatusCode = 401;
-                return this.Unauthenticated();
-            }
-
             if (!HttpContext.IsStaff())
             {
                 Response.StatusCode = 403;
@@ -144,17 +100,6 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 404)]
         public async Task<IActionResult> Update(string id, [FromBody] UpdateEventRequest request, CancellationToken cancellationToken)
         {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                Response.StatusCode = 401;
-                return this.Unauthenticated();
-            }
-
             if (!HttpContext.IsStaff())
             {
                 Response.StatusCode = 403;
@@ -179,17 +124,6 @@ namespace EventService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 404)]
         public async Task<IActionResult> Delete(string id, CancellationToken cancellationToken)
         {
-            string userId;
-            try
-            {
-                userId = HttpContext.GetUserId();
-            }
-            catch (UnauthenticatedException)
-            {
-                Response.StatusCode = 401;
-                return this.Unauthenticated();
-            }
-
             if (!HttpContext.IsStaff())
             {
                 Response.StatusCode = 403;

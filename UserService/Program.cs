@@ -6,6 +6,7 @@ using UserService.Common;
 using UserService.Data;
 using UserService.Data.Repositories;
 using UserService.Services;
+using UserService.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,7 +35,7 @@ builder.Services.AddScoped<IUserSeeder, UserSeeder>();
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, global::UserService.Services.UserService>();
-builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+builder.Services.AddScoped<JwtTokenGenerator>();
 
 // Create RSA key provider early and register as Singleton instances
 // (RSA instance lives for app lifetime, never disposed)

@@ -1,10 +1,9 @@
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using UserService.Common;
 using UserService.Contracts.Requests;
 using UserService.Contracts.Responses;
 using UserService.Services;
+using UserService.Services.Interfaces;
 
 namespace UserService.Controllers
 {
@@ -13,12 +12,10 @@ namespace UserService.Controllers
     public class UsersController : ControllerBase
     {
         private readonly IUserService _userService;
-        private readonly IAuthService _authService;
 
-        public UsersController(IUserService userService, IAuthService authService)
+        public UsersController(IUserService userService)
         {
             _userService = userService;
-            _authService = authService;
         }
 
         private static ProblemDetails MakeProblem(int statusCode, string code, string detail)
@@ -113,9 +110,7 @@ namespace UserService.Controllers
                 return new ObjectResult(MakeProblem(401, "UNAUTHENTICATED", "User is not authenticated"));
             }
 
-            var userRole = HttpContext.GetRole();
-
-            if (userRole != null && userRole.Equals("staff", System.StringComparison.OrdinalIgnoreCase))
+            if (HttpContext.IsStaff())
             {
                 Response.StatusCode = 403;
                 return new ObjectResult(MakeProblem(403, "FORBIDDEN", "Staff cannot upgrade to volunteer"));
@@ -131,6 +126,35 @@ namespace UserService.Controllers
                 Response.StatusCode = ex.StatusCode;
                 return new ObjectResult(MakeProblem(ex.StatusCode, ex.Code, ex.Message));
             }
+        }
+
+[HttpGet("display")]
+        [ProducesResponseType(typeof(UserShortDto[]), 200)]
+        [ProducesResponseType(typeof(ProblemDetails), 400)]
+        [ProducesResponseType(typeof(ProblemDetails), 401)]
+        [ProducesResponseType(typeof(ProblemDetails), 403)]
+        public async Task<IActionResult> GetDisplay([FromQuery] string? ids, CancellationToken ct)
+        {
+            if (!HttpContext.IsStaff())
+            {
+                Response.StatusCode = 403;
+                return new ObjectResult(MakeProblem(403, "FORBIDDEN", "Access denied"));
+            }
+
+            IEnumerable<string>? idList = null;
+            if (!string.IsNullOrWhiteSpace(ids))
+            {
+                idList = ids.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Distinct();
+                if (idList.Count() > 500)
+                {
+                    Response.StatusCode = 400;
+                    return new ObjectResult(MakeProblem(400, "TOO_MANY_IDS", "Maximum 500 ids per request"));
+                }
+            }
+
+            var users = await _userService.GetDisplayAsync(idList, ct);
+            return Ok(users.ToArray());
         }
 
         [HttpGet]
@@ -156,18 +180,22 @@ namespace UserService.Controllers
         [ProducesResponseType(typeof(ProblemDetails), 404)]
         public async Task<IActionResult> GetById(string id, CancellationToken ct)
         {
-            var userId = HttpContext.GetUserIdSafe();
-
-            if (userId == null && !HttpContext.IsStaff())
+            if (!HttpContext.IsStaff())
             {
-                Response.StatusCode = 401;
-                return new ObjectResult(MakeProblem(401, "UNAUTHENTICATED", "User is not authenticated"));
-            }
+                var userId = HttpContext.GetUserIdSafe();
 
-            if (!HttpContext.IsStaff() && !string.Equals(userId, id, System.StringComparison.Ordinal))
-            {
-                Response.StatusCode = 403;
-                return new ObjectResult(MakeProblem(403, "FORBIDDEN", "Access denied"));
+                if (userId == null)
+                {
+                    Response.StatusCode = 401;
+                    return new ObjectResult(MakeProblem(401, "UNAUTHENTICATED", "User is not authenticated"));
+                }
+
+                //посимвольное сравнение без учета языка системы
+                if (!string.Equals(userId, id, System.StringComparison.Ordinal))
+                {
+                    Response.StatusCode = 403;
+                    return new ObjectResult(MakeProblem(403, "FORBIDDEN", "Access denied"));
+                }
             }
 
             try

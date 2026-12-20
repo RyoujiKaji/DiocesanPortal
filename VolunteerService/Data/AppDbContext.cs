@@ -14,6 +14,7 @@ namespace VolunteerService.Data
         public DbSet<Reward> Rewards => Set<Reward>();
         public DbSet<RewardRequest> RewardRequests => Set<RewardRequest>();
         public DbSet<HourTransaction> HourTransactions => Set<HourTransaction>();
+        public DbSet<UserProjection> UserProjections => Set<UserProjection>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -142,6 +143,15 @@ namespace VolunteerService.Data
 
                 entity.HasIndex(e => e.UserId);
                 entity.HasIndex(e => e.CreatedAt);
+            });
+
+            modelBuilder.Entity<UserProjection>(entity =>
+            {
+                entity.ToTable("user_projections");
+                entity.HasKey(e => e.UserId);
+                entity.Property(e => e.UserId).HasMaxLength(36).IsRequired();
+                entity.Property(e => e.FullName).HasMaxLength(150).IsRequired();
+                entity.Property(e => e.Email).HasMaxLength(254).IsRequired();
             });
         }
     }

@@ -7,6 +7,7 @@ namespace UserService.Data.Repositories
     using Microsoft.EntityFrameworkCore;
     using UserService.Data;
     using UserService.Data.Models;
+    using UserService.Contracts.Responses;
 
     public class UserRepository : IUserRepository
     {
@@ -45,6 +46,41 @@ namespace UserService.Data.Repositories
             return await _context.Users
                 .AsNoTracking()
                 .ToListAsync(cancellationToken);
+        }
+
+        public async Task<IReadOnlyList<UserShortDto>> GetDisplayAsync(CancellationToken cancellationToken = default)
+        {
+            var rows = await _context.Users
+                .AsNoTracking()
+                .Select(u => new { u.Id, u.FullName, u.Email, Role = u.Role })
+                .ToListAsync(cancellationToken);
+
+            return rows.Select(u => new UserShortDto
+            {
+                Id = u.Id,
+                FullName = u.FullName,
+                Email = u.Email,
+                Role = u.Role.ToString().ToLowerInvariant()
+            }).ToList();
+        }
+
+        public async Task<IReadOnlyList<UserShortDto>> GetDisplayByIdsAsync(IEnumerable<string> ids,
+            CancellationToken cancellationToken = default)
+        {
+            var idsList = ids.Distinct().ToList();
+            var rows = await _context.Users
+                .AsNoTracking()
+                .Where(u => idsList.Contains(u.Id))
+                .Select(u => new { u.Id, u.FullName, u.Email, Role = u.Role })
+                .ToListAsync(cancellationToken);
+
+            return rows.Select(u => new UserShortDto
+            {
+                Id = u.Id,
+                FullName = u.FullName,
+                Email = u.Email,
+                Role = u.Role.ToString().ToLowerInvariant()
+            }).ToList();
         }
 
         public async Task AddAsync(BaseUser user, CancellationToken cancellationToken = default)

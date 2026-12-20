@@ -55,6 +55,7 @@ namespace VolunteerService.Services
         private readonly IVolunteerProfileRepository _profileRepository;
         private readonly IRewardRepository _rewardRepository;
         private readonly IRewardRequestRepository _requestRepository;
+        private readonly IUserProjectionRepository _userProjectionRepository;
         private readonly IHourTransactionRepository _transactionRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IPublishEndpoint? _publishEndpoint;
@@ -63,6 +64,7 @@ namespace VolunteerService.Services
             IVolunteerProfileRepository profileRepository,
             IRewardRepository rewardRepository,
             IRewardRequestRepository requestRepository,
+            IUserProjectionRepository userProjectionRepository,
             IHourTransactionRepository transactionRepository,
             IUnitOfWork unitOfWork,
             IPublishEndpoint? publishEndpoint = null)
@@ -70,6 +72,7 @@ namespace VolunteerService.Services
             _profileRepository = profileRepository;
             _rewardRepository = rewardRepository;
             _requestRepository = requestRepository;
+            _userProjectionRepository = userProjectionRepository;
             _transactionRepository = transactionRepository;
             _unitOfWork = unitOfWork;
             _publishEndpoint = publishEndpoint;
@@ -368,14 +371,14 @@ namespace VolunteerService.Services
             CancellationToken cancellationToken = default)
         {
             var requests = await _requestRepository.GetByUserIdAsync(userId, cancellationToken);
-            return requests.Select(MapRequestDto).ToList();
+            return await MapRequestsAsync(requests, cancellationToken);
         }
 
         public async Task<IReadOnlyList<RewardRequestDto>> GetAllRewardRequestsAsync(
             CancellationToken cancellationToken = default)
         {
             var requests = await _requestRepository.GetAllAsync(cancellationToken);
-            return requests.Select(MapRequestDto).ToList();
+            return await MapRequestsAsync(requests, cancellationToken);
         }
 
         public async Task<IReadOnlyList<RewardDto>> GetRewardsAsync(CancellationToken cancellationToken = default)
@@ -403,7 +406,19 @@ namespace VolunteerService.Services
             CreatedAt = tx.CreatedAt
         };
 
-        private static RewardRequestDto MapRequestDto(RewardRequest r) => new()
+        private async Task<IReadOnlyList<RewardRequestDto>> MapRequestsAsync(
+            IReadOnlyList<RewardRequest> requests,
+            CancellationToken cancellationToken)
+        {
+            var userIds = requests.Select(r => r.UserId).Distinct().ToList();
+            var projections = await _userProjectionRepository.GetByUserIdsAsync(userIds, cancellationToken);
+            var map = projections.ToDictionary(p => p.UserId);
+            return requests.Select(r => MapRequestDto(r, map.GetValueOrDefault(r.UserId))).ToList();
+        }
+
+        private static RewardRequestDto MapRequestDto(RewardRequest r) => MapRequestDto(r, null);
+
+        private static RewardRequestDto MapRequestDto(RewardRequest r, UserProjection? projection) => new()
         {
             Id = r.Id,
             UserId = r.UserId,
@@ -411,7 +426,9 @@ namespace VolunteerService.Services
             CostPoints = r.CostPoints,
             Status = r.Status.ToString().ToLowerInvariant(),
             CreatedAt = r.CreatedAt,
-            UpdatedAt = r.UpdatedAt
+            UpdatedAt = r.UpdatedAt,
+            UserName = projection?.FullName ?? r.RecipientName,
+            UserEmail = projection?.Email ?? r.RecipientEmail
         };
 
         private static RewardDto MapRewardDto(Reward r) => new()

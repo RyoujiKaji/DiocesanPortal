@@ -1,9 +1,6 @@
-using System.Threading;
-using System.Threading.Tasks;
 using UserService.Contracts.Requests;
-using UserService.Contracts.Responses;
 
-namespace UserService.Services
+namespace UserService.Services.Interfaces
 {
     public interface IAuthService
     {

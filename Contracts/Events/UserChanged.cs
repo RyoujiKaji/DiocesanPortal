@@ -1,4 +1,4 @@
 namespace Contracts.Events
 {
-    public record UserChanged(string UserId, string Role, string FullName, string Email);
+    public record UserChanged(string UserId, string FullName, string Email);
 }

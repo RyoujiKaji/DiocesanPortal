@@ -1,10 +1,8 @@
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using UserService.Common;
 using UserService.Contracts.Requests;
 using UserService.Contracts.Responses;
 using UserService.Services;
+using UserService.Services.Interfaces;
 
 namespace UserService.Controllers
 {
@@ -13,10 +11,12 @@ namespace UserService.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly bool _refreshCookieSecure;
 
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService authService, IConfiguration configuration)
         {
             _authService = authService;
+            _refreshCookieSecure = configuration.GetValue("Auth:RefreshCookieSecure", true);
         }
 
         private static ProblemDetails MakeProblem(int statusCode, string code, string detail)
@@ -121,7 +121,7 @@ namespace UserService.Controllers
             {
                 Path = "/",
                 SameSite = SameSiteMode.Lax,
-                Secure = Request.Scheme == "https",
+                Secure = _refreshCookieSecure
             });
 
             return NoContent();
@@ -129,14 +129,23 @@ namespace UserService.Controllers
 
         private void SetRefreshCookie(string refreshToken)
         {
+            // Добавляем заголовок Set-Cookie в HTTP-ответ, чтобы браузер сохранил refresh_token
+            // и автоматически прикреплял его к последующим запросам на этот же домен
             Response.Cookies.Append("refresh_token", refreshToken, new CookieOptions
             {
+                // Запрещает JavaScript читать и менять куку
                 HttpOnly = true,
+                // браузер не отправляет куку в фоновых и POST-запросах с чужих сайтов, но сохраняет ее
+                // при переходе по ссылке (GET)
                 SameSite = SameSiteMode.Lax,
+                // действует для всех путей домена
                 Path = "/",
-                Secure = Request.Scheme == "https",
+                // при true браузер шлет только по HTTPS
+                Secure = _refreshCookieSecure,
+                // Срок жизни
                 Expires = DateTimeOffset.UtcNow.AddDays(7),
             });
+
         }
     }
 }

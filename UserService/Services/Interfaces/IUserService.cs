@@ -1,10 +1,8 @@
-using System.Threading;
-using System.Threading.Tasks;
+using System.Collections.Generic;
 using UserService.Contracts.Requests;
 using UserService.Contracts.Responses;
-using UserService.Data.Models;
 
-namespace UserService.Services
+namespace UserService.Services.Interfaces
 {
     public interface IUserService
     {
@@ -16,6 +14,9 @@ namespace UserService.Services
             CancellationToken cancellationToken = default);
 
         Task<IReadOnlyList<UserDto>> GetAllAsync(CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<UserShortDto>> GetDisplayAsync(IEnumerable<string>? ids,
+            CancellationToken cancellationToken = default);
 
         Task<UserDto> GetByIdAsync(string id, CancellationToken cancellationToken = default);
     }

@@ -11,8 +11,5 @@ namespace EventService.Contracts.Responses
         public RegistrationStatus Status { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset UpdatedAt { get; set; }
-
-        public string? FullName { get; set; }
-        public string? Email { get; set; }
     }
 }

@@ -91,7 +91,7 @@ namespace EventService.Services
             await transaction.CommitAsync(cancellationToken);
 
             var projection = await GetProjectionAsync(userId, cancellationToken);
-            var dto = ToDto(registration, projection);
+            var dto = ToDto(registration);
             await PublishCreatedAsync(registration, ev, projection, cancellationToken);
 
             return dto;
@@ -134,7 +134,7 @@ namespace EventService.Services
             await transaction.CommitAsync(cancellationToken);
 
             var projection = await GetProjectionAsync(registration.UserId, cancellationToken);
-            var dto = ToDto(registration, projection);
+            var dto = ToDto(registration);
             await PublishStatusChangedAsync(registration, ev, projection, cancellationToken);
 
             return dto;
@@ -149,7 +149,7 @@ namespace EventService.Services
                 .ThenByDescending(r => r.Id)
                 .ToListAsync(cancellationToken);
 
-            return await MapWithProjectionsAsync(registrations, cancellationToken);
+            return await MapRegistrationsAsync(registrations, cancellationToken);
         }
 
         public async Task<RegistrationDto> GetMineForEventAsync(
@@ -165,8 +165,7 @@ namespace EventService.Services
                 .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new AppException(404, "REGISTRATION_NOT_FOUND", "Registration not found");
 
-            var projection = await GetProjectionAsync(userId, cancellationToken);
-            return ToDto(registration, projection);
+            return ToDto(registration);
         }
 
         public async Task<IReadOnlyList<RegistrationDto>> GetByEventAsync(string eventId, CancellationToken cancellationToken = default)
@@ -187,7 +186,7 @@ namespace EventService.Services
                 .ThenByDescending(r => r.Id)
                 .ToListAsync(cancellationToken);
 
-            return await MapWithProjectionsAsync(registrations, cancellationToken);
+            return await MapRegistrationsAsync(registrations, cancellationToken);
         }
 
         public async Task<RegistrationDto> ApproveAsync(string registrationId, CancellationToken cancellationToken = default)
@@ -220,7 +219,7 @@ namespace EventService.Services
             if (registration.Status == target)
             {
                 await transaction.CommitAsync(cancellationToken);
-                return ToDto(registration, await GetProjectionAsync(registration.UserId, cancellationToken));
+                return ToDto(registration);
             }
 
             if (registration.Status is not (RegistrationStatus.Pending or RegistrationStatus.Approved))
@@ -240,7 +239,7 @@ namespace EventService.Services
             await transaction.CommitAsync(cancellationToken);
 
             var projection = await GetProjectionAsync(registration.UserId, cancellationToken);
-            var dto = ToDto(registration, projection);
+            var dto = ToDto(registration);
             await PublishStatusChangedAsync(registration, ev, projection, cancellationToken);
 
             return dto;
@@ -259,7 +258,7 @@ namespace EventService.Services
             if (registration.Status == target)
             {
                 await transaction.CommitAsync(cancellationToken);
-                return ToDto(registration, await GetProjectionAsync(registration.UserId, cancellationToken));
+                return ToDto(registration);
             }
 
             if (registration.Status != RegistrationStatus.Pending)
@@ -279,7 +278,7 @@ namespace EventService.Services
             await transaction.CommitAsync(cancellationToken);
 
             var projection = await GetProjectionAsync(registration.UserId, cancellationToken);
-            var dto = ToDto(registration, projection);
+            var dto = ToDto(registration);
             await PublishStatusChangedAsync(registration, ev, projection, cancellationToken);
 
             return dto;
@@ -299,21 +298,14 @@ namespace EventService.Services
                 .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
         }
 
-        private async Task<IReadOnlyList<RegistrationDto>> MapWithProjectionsAsync(
+        private async Task<IReadOnlyList<RegistrationDto>> MapRegistrationsAsync(
             List<Registration> registrations,
             CancellationToken cancellationToken)
         {
-            var userIds = registrations.Select(r => r.UserId).Distinct().ToList();
-            var projections = await db.UserProjections
-                .AsNoTracking()
-                .Where(p => userIds.Contains(p.UserId))
-                .ToListAsync(cancellationToken);
-
-            var map = projections.ToDictionary(p => p.UserId);
-            return registrations.Select(r => ToDto(r, map.GetValueOrDefault(r.UserId))).ToList();
+            return registrations.Select(ToDto).ToList();
         }
 
-        private static RegistrationDto ToDto(Registration registration, UserProjection? projection) => new()
+        private static RegistrationDto ToDto(Registration registration) => new()
         {
             Id = registration.Id,
             EventId = registration.EventId,
@@ -321,9 +313,7 @@ namespace EventService.Services
             Role = registration.Role,
             Status = registration.Status,
             CreatedAt = registration.CreatedAt,
-            UpdatedAt = registration.UpdatedAt,
-            FullName = projection?.FullName,
-            Email = projection?.Email
+            UpdatedAt = registration.UpdatedAt
         };
 
         private async Task PublishCreatedAsync(

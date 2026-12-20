@@ -1,9 +1,6 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Extensions.Configuration;
 using UserService.Data.Models;
 using UserService.Data.Repositories;
+using UserService.Services.Interfaces;
 
 namespace UserService.Services
 {

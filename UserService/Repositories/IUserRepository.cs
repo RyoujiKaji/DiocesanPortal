@@ -1,9 +1,10 @@
 namespace UserService.Data.Repositories
 {
-    using System.Collections.Generic;
-    using System.Threading;
-    using System.Threading.Tasks;
-    using UserService.Data.Models;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using UserService.Contracts.Responses;
+using UserService.Data.Models;
 
     public interface IUserRepository
     {
@@ -14,6 +15,11 @@ namespace UserService.Data.Repositories
         Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default);
 
         Task<IReadOnlyList<BaseUser>> GetAllAsync(CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<UserShortDto>> GetDisplayAsync(CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<UserShortDto>> GetDisplayByIdsAsync(IEnumerable<string> ids,
+            CancellationToken cancellationToken = default);
 
         Task AddAsync(BaseUser user, CancellationToken cancellationToken = default);
 

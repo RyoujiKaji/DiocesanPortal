@@ -212,6 +212,31 @@ namespace VolunteerService.Data.Migrations
                     b.ToTable("reward_requests", (string)null);
                 });
 
+            modelBuilder.Entity("VolunteerService.Data.Models.UserProjection", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("full_name");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_user_projections");
+
+                    b.ToTable("user_projections", (string)null);
+                });
+
             modelBuilder.Entity("VolunteerService.Data.Models.VolunteerProfile", b =>
                 {
                     b.Property<string>("UserId")

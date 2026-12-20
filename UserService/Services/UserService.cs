@@ -1,15 +1,10 @@
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using MassTransit;
-using Microsoft.Extensions.Logging;
-using UserService.Common;
 using UserService.Contracts.Requests;
 using UserService.Contracts.Responses;
 using UserService.Data.Models;
 using UserService.Data.Repositories;
 using Contracts.Events;
+using UserService.Services.Interfaces;
 
 namespace UserService.Services
 {
@@ -169,6 +164,23 @@ namespace UserService.Services
             return users.Select(MapToDto).ToList();
         }
 
+        public async Task<IReadOnlyList<UserShortDto>> GetDisplayAsync(IEnumerable<string>? ids,
+            CancellationToken cancellationToken = default)
+        {
+            if (ids == null)
+            {
+                return await _userRepository.GetDisplayAsync(cancellationToken);
+            }
+
+            var idsList = ids.Distinct().ToList();
+            if (idsList.Count == 0)
+            {
+                return Array.Empty<UserShortDto>();
+            }
+
+            return await _userRepository.GetDisplayByIdsAsync(idsList, cancellationToken);
+        }
+
         public async Task<UserDto> GetByIdAsync(string id, CancellationToken cancellationToken = default)
         {
             var user = await _userRepository.GetByIdAsync(id, cancellationToken);
@@ -190,7 +202,6 @@ namespace UserService.Services
             {
                 await _publishEndpoint.Publish(new UserChanged(
                     user.Id,
-                    user.Role.ToString().ToLowerInvariant(),
                     user.FullName,
                     user.Email), cancellationToken);
             }

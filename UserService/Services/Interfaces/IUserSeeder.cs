@@ -1,4 +1,4 @@
-namespace UserService.Services
+namespace UserService.Services.Interfaces
 {
     using System.Threading;
     using System.Threading.Tasks;

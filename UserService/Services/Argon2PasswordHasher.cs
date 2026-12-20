@@ -1,3 +1,5 @@
+using UserService.Services.Interfaces;
+
 namespace UserService.Services
 {
     using Isopoh.Cryptography.Argon2;

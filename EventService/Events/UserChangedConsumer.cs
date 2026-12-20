@@ -14,18 +14,16 @@ namespace EventService.Events
             await using var transaction = await db.Database.BeginTransactionAsync(context.CancellationToken);
 
             await db.Database.ExecuteSqlInterpolatedAsync($"""
-                INSERT INTO user_projections (user_id, full_name, email, role, updated_at)
-                VALUES ({message.UserId}, {message.FullName}, {message.Email}, {message.Role}, {DateTimeOffset.UtcNow})
+                INSERT INTO user_projections (user_id, full_name, email)
+                VALUES ({message.UserId}, {message.FullName}, {message.Email})
                 ON CONFLICT (user_id) DO UPDATE
                 SET full_name = EXCLUDED.full_name,
-                    email = EXCLUDED.email,
-                    role = EXCLUDED.role,
-                    updated_at = EXCLUDED.updated_at;
+                    email = EXCLUDED.email;
                 """, context.CancellationToken);
 
             await transaction.CommitAsync(context.CancellationToken);
 
-            logger.LogInformation("Projected user {UserId} with role {Role}", message.UserId, message.Role);
+            logger.LogInformation("Projected user {UserId}", message.UserId);
         }
     }
 }

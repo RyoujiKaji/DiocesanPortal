@@ -186,16 +186,6 @@ namespace EventService.Data.Migrations
                         .HasColumnType("character varying(150)")
                         .HasColumnName("full_name");
 
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("role");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
                     b.HasKey("UserId")
                         .HasName("pk_user_projections");
 

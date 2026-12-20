@@ -27,7 +27,8 @@ namespace UserService.Common
 
         public static bool IsStaff(this HttpContext context)
         {
-            return string.Equals(context.GetRole(), "staff", StringComparison.OrdinalIgnoreCase);
+            //посимвольное сравнение без учета языка системы и регистра
+            return string.Equals(context.GetRole(), "staff", StringComparison.OrdinalIgnoreCase); 
         }
     }
 

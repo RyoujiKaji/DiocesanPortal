@@ -1,15 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 using MassTransit;
-using Microsoft.Extensions.Logging;
-using UserService.Common;
 using UserService.Contracts.Requests;
 using UserService.Contracts.Responses;
 using UserService.Data.Models;
 using UserService.Data.Repositories;
 using Contracts.Events;
+using UserService.Services.Interfaces;
 
 namespace UserService.Services
 {
@@ -29,7 +26,7 @@ namespace UserService.Services
         private readonly IRefreshSessionRepository _refreshSessionRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IPasswordHasher _passwordHasher;
-        private readonly IJwtTokenGenerator _jwtTokenGenerator;
+        private readonly JwtTokenGenerator _jwtTokenGenerator;
         private readonly ILogger<AuthService> _logger;
         private readonly IPublishEndpoint? _publishEndpoint;
 
@@ -38,7 +35,7 @@ namespace UserService.Services
             IRefreshSessionRepository refreshSessionRepository,
             IUnitOfWork unitOfWork,
             IPasswordHasher passwordHasher,
-            IJwtTokenGenerator jwtTokenGenerator,
+            JwtTokenGenerator jwtTokenGenerator,
             ILogger<AuthService> logger,
             IPublishEndpoint? publishEndpoint = null)
         {
@@ -387,7 +384,6 @@ namespace UserService.Services
             {
                 await _publishEndpoint.Publish(new UserChanged(
                     user.Id,
-                    user.Role.ToString().ToLowerInvariant(),
                     user.FullName,
                     user.Email), cancellationToken);
             }

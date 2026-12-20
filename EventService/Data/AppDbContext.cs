@@ -110,8 +110,6 @@ namespace EventService.Data
                 entity.Property(p => p.UserId).HasMaxLength(36).IsRequired();
                 entity.Property(p => p.FullName).HasMaxLength(150).IsRequired();
                 entity.Property(p => p.Email).HasMaxLength(254).IsRequired();
-                entity.Property(p => p.Role).HasMaxLength(20).IsRequired();
-                entity.Property(p => p.UpdatedAt).IsRequired();
             });
         }
     }

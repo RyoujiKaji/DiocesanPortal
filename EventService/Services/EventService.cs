@@ -3,7 +3,6 @@ using EventService.Contracts.Requests;
 using EventService.Contracts.Responses;
 using EventService.Data;
 using EventService.Data.Models;
-using EventService.Slug;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 

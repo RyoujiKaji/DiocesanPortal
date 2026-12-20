@@ -9,7 +9,6 @@ namespace UserService.Services
 
         public JwtKeyProvider(IConfiguration configuration)
         {
-            var privateKeyPem = configuration["Jwt:PrivateKey"];
             var privateKeyPath = configuration["Jwt:PrivateKeyPath"];
 
             string pemContent;
@@ -17,15 +16,10 @@ namespace UserService.Services
             {
                 pemContent = File.ReadAllText(privateKeyPath);
             }
-            else if (!string.IsNullOrEmpty(privateKeyPem))
-            {
-                // меняет \n в виде 2 символов на реальныйы символ переноса строки
-                pemContent = privateKeyPem.Replace("\\n", "\n");
-            }
             else
             {
                 throw new InvalidOperationException(
-                    "Jwt:PrivateKey or Jwt:PrivateKeyPath not configured");
+                    "Jwt:PrivateKeyPath not configured");
             }
 
             var rsa = RSA.Create();

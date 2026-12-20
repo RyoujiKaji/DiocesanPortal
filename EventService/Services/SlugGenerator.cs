@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace EventService.Slug
+namespace EventService.Services
 {
     public static class SlugGenerator
     {

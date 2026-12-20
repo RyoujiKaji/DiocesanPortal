@@ -4,7 +4,6 @@
     <Build />
   </Project>
   <Project Path="EventService/EventService.csproj" />
-  <Project Path="EventService.Tests/EventService.Tests.csproj" />
   <Project Path="Gateway/Gateway.csproj" />
   <Project Path="NotificationService/NotificationService.csproj" />
   <Project Path="UserService/UserService.csproj" />

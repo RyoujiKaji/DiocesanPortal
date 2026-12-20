@@ -10,35 +10,47 @@ using UserService.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Настройка сериализации ответов и запросов
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        // Не включаем в JSON свойства со значением null
+        options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
+        // Оставляем кириллицу читаемой без экранирования в \uXXXX
+        options.JsonSerializerOptions.Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
+        // enum как строки в нижнем регистре через подчеркивание
+        options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(
+            System.Text.Json.JsonNamingPolicy.SnakeCaseLower));
+    });
 
-builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// Регистрируем бд
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
+    // Подключаем Npgsql и явно указываем сборку, где лежат миграции
     options.UseNpgsql(connectionString, npgsqlOptions =>
         npgsqlOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName!));
+    // переводим имена таблиц и атрибутов в snake_case
     options.UseSnakeCaseNamingConvention();
 });
 
+// Репозитории и сервисы
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IRefreshSessionRepository, RefreshSessionRepository>();
 builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
-
 builder.Services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
 builder.Services.AddScoped<IUserSeeder, UserSeeder>();
-
 builder.Services.AddScoped<IAuthService, AuthService>();
+// global:: нужен, чтобы имя класса UserService не конфликтовало с корневым namespace UserService
 builder.Services.AddScoped<IUserService, global::UserService.Services.UserService>();
 builder.Services.AddScoped<JwtTokenGenerator>();
 
-// Create RSA key provider early and register as Singleton instances
-// (RSA instance lives for app lifetime, never disposed)
+// при старте загружаем приватный ключ для подписи токенов
 var jwtKeyProvider = new JwtKeyProvider(builder.Configuration);
 var rsaSigningKey = jwtKeyProvider.SigningKey;
 builder.Services.AddSingleton(jwtKeyProvider);
@@ -46,22 +58,7 @@ builder.Services.AddSingleton<RsaSecurityKey>(rsaSigningKey);
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>() ?? new JwtSettings();
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtSettings.Issuer,
-            ValidAudience = jwtSettings.Audience,
-            IssuerSigningKey = rsaSigningKey,
-        };
-    });
-
+// Подключаем MassTransit и RabbitMQ 
 builder.Services.AddMassTransit(x =>
 {
     x.UsingRabbitMq((context, cfg) =>
@@ -76,18 +73,8 @@ builder.Services.AddMassTransit(x =>
     });
 });
 
-builder.Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
-        options.JsonSerializerOptions.Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
-        options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(
-            System.Text.Json.JsonNamingPolicy.SnakeCaseLower));
-    });
-
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -97,27 +84,9 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseAuthentication();
-app.UseAuthorization();
-
-// Populate X-User-Id and X-Role headers from validated JWT claims
-// so controllers can read them via HttpContextAuthExtensions
-app.Use(async (context, next) =>
-{
-    if (context.User?.Identity?.IsAuthenticated == true)
-    {
-        var sub = context.User.FindFirst("sub")?.Value;
-        var role = context.User.FindFirst("role")?.Value;
-        if (!string.IsNullOrEmpty(sub))
-            context.Request.Headers["X-User-Id"] = sub;
-        if (!string.IsNullOrEmpty(role))
-            context.Request.Headers["X-Role"] = role;
-    }
-    await next();
-});
-
 app.MapControllers();
 
+//применяем миграции и сид
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();

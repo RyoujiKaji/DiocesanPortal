@@ -1,6 +1,7 @@
 using Contracts.Events;
 using MassTransit;
 using NotificationService.Services;
+using NotificationService.Services.Interfaces;
 
 namespace NotificationService.Events
 {

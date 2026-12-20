@@ -1,3 +1,5 @@
+using UserService.Data.Models;
+
 namespace UserService.Contracts.Responses
 {
     public class UserDto
@@ -17,7 +19,7 @@ namespace UserService.Contracts.Responses
 
         public string? DobroRuId { get; set; }
 
-        public string? Position { get; set; }
+        public StaffPosition? Position { get; set; }
         public DateTimeOffset? AppointedAt { get; set; }
         public string? Department { get; set; }
     }

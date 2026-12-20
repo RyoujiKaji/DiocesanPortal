@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using UserService.Common;
 using UserService.Contracts.Requests;
 using UserService.Contracts.Responses;
 using UserService.Services;

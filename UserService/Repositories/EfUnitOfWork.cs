@@ -5,6 +5,7 @@ namespace UserService.Data.Repositories
     using Microsoft.EntityFrameworkCore;
     using Microsoft.EntityFrameworkCore.Storage;
     using UserService.Data;
+    using UserService.Repositories.Interfaces;
 
     public class EfUnitOfWork : IUnitOfWork
     {

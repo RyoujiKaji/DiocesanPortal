@@ -2,9 +2,9 @@ using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using UserService.Common;
 using UserService.Data;
 using UserService.Data.Repositories;
+using UserService.Repositories.Interfaces;
 using UserService.Services;
 using UserService.Services.Interfaces;
 
@@ -83,7 +83,6 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
         options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(
             System.Text.Json.JsonNamingPolicy.SnakeCaseLower));
-        options.JsonSerializerOptions.Converters.Add(new StaffPositionJsonConverter());
     });
 
 var app = builder.Build();

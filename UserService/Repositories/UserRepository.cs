@@ -8,6 +8,7 @@ namespace UserService.Data.Repositories
     using UserService.Data;
     using UserService.Data.Models;
     using UserService.Contracts.Responses;
+    using UserService.Repositories.Interfaces;
 
     public class UserRepository : IUserRepository
     {

@@ -1,5 +1,5 @@
 using UserService.Data.Models;
-using UserService.Data.Repositories;
+using UserService.Repositories.Interfaces;
 using UserService.Services.Interfaces;
 
 namespace UserService.Services

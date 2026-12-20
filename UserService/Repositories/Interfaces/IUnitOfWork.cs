@@ -1,4 +1,4 @@
-namespace UserService.Data.Repositories
+namespace UserService.Repositories.Interfaces
 {
     using System.Threading;
     using System.Threading.Tasks;

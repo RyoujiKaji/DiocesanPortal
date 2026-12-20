@@ -4,20 +4,13 @@ using MassTransit;
 using UserService.Contracts.Requests;
 using UserService.Contracts.Responses;
 using UserService.Data.Models;
-using UserService.Data.Repositories;
 using Contracts.Events;
 using UserService.Services.Interfaces;
+using UserService.Repositories.Interfaces;
+using UserService.Common;
 
 namespace UserService.Services
 {
-    public class AuthResult
-    {
-        public UserDto UserDto { get; set; } = null!;
-        public string AccessToken { get; set; } = null!;
-        public DateTimeOffset AccessTokenExpiresAt { get; set; }
-        public string RefreshToken { get; set; } = null!;
-    }
-
     public class AuthService : IAuthService
     {
         private const int RefreshTokenDays = 7;
@@ -57,9 +50,9 @@ namespace UserService.Services
             var existingUser = await _userRepository.GetByEmailAsync(email, cancellationToken);
             if (existingUser != null)
             {
-                if (existingUser is BaseMemberUser member && member.Status == MemberStatus.BlockedDeleted)
+                if (existingUser is BaseMemberUser member && member.Status != MemberStatus.Active)
                 {
-                    throw new AppException(409, "PROFILE_DELETED", "The user profile is deleted");
+                    throw new AppException(409, "PROFILE_DELETED", "The user profile is deleted or blocked");
                 }
 
                 throw new AppException(409, "EMAIL_ALREADY_EXISTS", "A user with this email already exists");
@@ -129,16 +122,76 @@ namespace UserService.Services
                     RefreshToken = refreshToken,
                 };
             }
-            catch (AppException)
-            {
-                await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-                throw;
-            }
             catch
             {
                 await _unitOfWork.RollbackTransactionAsync(cancellationToken);
                 throw;
             }
+        }
+
+        private static void ValidateRegisterRequest(RegisterRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.FullName) || request.FullName.Trim().Length < 2)
+            {
+                throw new AppException(400, "VALIDATION_ERROR", "Full name must be at least 2 characters");
+            }
+
+            var words = request.FullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length < 2)
+            {
+                throw new AppException(400, "VALIDATION_ERROR", "Full name must contain at least 2 words");
+            }
+
+            if (request.FullName.Trim().Length > 150)
+            {
+                throw new AppException(400, "VALIDATION_ERROR", "Full name must not exceed 150 characters");
+            }
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(request.Phone ?? "", @"^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$"))
+            {
+                throw new AppException(400, "VALIDATION_ERROR", "Phone must be in format +7 (XXX) XXX-XX-XX");
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
+            {
+                throw new AppException(400, "VALIDATION_ERROR", "Password must be at least 8 characters");
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Role) ||
+                (!request.Role.Equals("participant", StringComparison.OrdinalIgnoreCase) &&
+                 !request.Role.Equals("volunteer", StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new AppException(400, "VALIDATION_ERROR", "Role must be 'participant' or 'volunteer'");
+            }
+
+            var age = CalculateAge(request.BirthDate);
+            var minAge = request.Role.Equals("volunteer", StringComparison.OrdinalIgnoreCase) ? 12 : 5;
+            if (age < minAge || age > 100)
+            {
+                throw new AppException(400, "VALIDATION_ERROR", $"Age must be between {minAge} and 100 years");
+            }
+        }
+
+        private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+
+        private static string GenerateRefreshToken()
+        {
+            // Генерируем 32 криптографически стойких случайных байта (нельзя угадать закономерность генерации)
+            var bytes = RandomNumberGenerator.GetBytes(32);
+
+            // Кодируем байты в URL-безопасный Base64Url (43 символа)
+            // убираем '=' в конце и заменяем '+' и '/' на '-' и '_', чтобы токен не ломался в URL, параметрах запроса, заголовках и куках
+            return Convert.ToBase64String(bytes)
+                .TrimEnd('=')
+                .Replace('+', '-')
+                .Replace('/', '_');
+        }
+
+        private static string ComputeSha256Hash(string input)
+        {
+            var bytes = Encoding.UTF8.GetBytes(input);
+            var hash = SHA256.HashData(bytes);
+            return Convert.ToHexString(hash).ToLowerInvariant();
         }
 
         public async Task<AuthResult> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
@@ -154,6 +207,11 @@ namespace UserService.Services
             if (user is StaffUser staff && staff.Status == StaffStatus.Archived)
             {
                 throw new AppException(403, "USER_ARCHIVED", "The user account is archived");
+            }
+
+            if (user is BaseMemberUser member && member.Status != MemberStatus.Active)
+            {
+                throw new AppException(403, "USER_BLOCKED_OR_DELETED", "The user account is blocked or deleted");
             }
 
             await _refreshSessionRepository.DeleteExpiredForUserAsync(user.Id, cancellationToken);
@@ -221,106 +279,6 @@ namespace UserService.Services
             }
         }
 
-        private static void ValidateRegisterRequest(RegisterRequest request)
-        {
-            if (string.IsNullOrWhiteSpace(request.FullName) || request.FullName.Trim().Length < 2)
-            {
-                throw new AppException(400, "VALIDATION_ERROR", "Full name must be at least 2 characters");
-            }
-
-            var words = request.FullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length < 2)
-            {
-                throw new AppException(400, "VALIDATION_ERROR", "Full name must contain at least 2 words");
-            }
-
-            if (request.FullName.Trim().Length > 150)
-            {
-                throw new AppException(400, "VALIDATION_ERROR", "Full name must not exceed 150 characters");
-            }
-
-            if (!System.Text.RegularExpressions.Regex.IsMatch(request.Phone ?? "", @"^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$"))
-            {
-                throw new AppException(400, "VALIDATION_ERROR", "Phone must be in format +7 (XXX) XXX-XX-XX");
-            }
-
-            if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
-            {
-                throw new AppException(400, "VALIDATION_ERROR", "Password must be at least 8 characters");
-            }
-
-            if (string.IsNullOrWhiteSpace(request.Role) ||
-                (!request.Role.Equals("participant", StringComparison.OrdinalIgnoreCase) &&
-                 !request.Role.Equals("volunteer", StringComparison.OrdinalIgnoreCase)))
-            {
-                throw new AppException(400, "VALIDATION_ERROR", "Role must be 'participant' or 'volunteer'");
-            }
-
-            var age = CalculateAge(request.BirthDate);
-            var minAge = request.Role.Equals("volunteer", StringComparison.OrdinalIgnoreCase) ? 12 : 5;
-            if (age < minAge || age > 100)
-            {
-                throw new AppException(400, "VALIDATION_ERROR", $"Age must be between {minAge} and 100 years");
-            }
-        }
-
-        public static void ValidateUpdateFields(UpdateMeRequest request, RegisteredRole role)
-        {
-            if (request.FullName != null)
-            {
-                var trimmed = request.FullName.Trim();
-                if (trimmed.Length < 2)
-                {
-                    throw new AppException(400, "VALIDATION_ERROR", "Full name must be at least 2 characters");
-                }
-
-                var words = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (words.Length < 2)
-                {
-                    throw new AppException(400, "VALIDATION_ERROR", "Full name must contain at least 2 words");
-                }
-
-                if (trimmed.Length > 150)
-                {
-                    throw new AppException(400, "VALIDATION_ERROR", "Full name must not exceed 150 characters");
-                }
-            }
-
-            if (request.Phone != null &&
-                !System.Text.RegularExpressions.Regex.IsMatch(request.Phone, @"^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$"))
-            {
-                throw new AppException(400, "VALIDATION_ERROR", "Phone must be in format +7 (XXX) XXX-XX-XX");
-            }
-
-            if (request.BirthDate.HasValue)
-            {
-                var age = CalculateAge(request.BirthDate.Value);
-                var minAge = role == RegisteredRole.Volunteer ? 12 : 5;
-                if (age < minAge || age > 100)
-                {
-                    throw new AppException(400, "VALIDATION_ERROR", $"Age must be between {minAge} and 100 years");
-                }
-            }
-        }
-
-        private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
-
-        private static string GenerateRefreshToken()
-        {
-            var bytes = RandomNumberGenerator.GetBytes(32);
-            return Convert.ToBase64String(bytes)
-                .TrimEnd('=')
-                .Replace('+', '-')
-                .Replace('/', '_');
-        }
-
-        private static string ComputeSha256Hash(string input)
-        {
-            var bytes = Encoding.UTF8.GetBytes(input);
-            var hash = SHA256.HashData(bytes);
-            return Convert.ToHexString(hash).ToLowerInvariant();
-        }
-
         public static int CalculateAge(DateOnly birthDate)
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -361,14 +319,7 @@ namespace UserService.Services
 
             if (user is StaffUser staff)
             {
-                dto.Position = staff.Position switch
-                {
-                    StaffPosition.DepartmentSecretary => "Секретарь отдела",
-                    StaffPosition.Employee => "Сотрудник",
-                    StaffPosition.CoordinatorAssistant => "Помощник координатора",
-                    StaffPosition.DivisionCoordinator => "Координатор подразделения",
-                    _ => staff.Position.ToString(),
-                };
+                dto.Position = staff.Position;
                 dto.AppointedAt = staff.AppointedAt;
                 dto.Department = staff.Department;
             }
@@ -391,18 +342,6 @@ namespace UserService.Services
             {
                 _logger.LogWarning(ex, "Failed to publish UserChanged event for user {UserId}", user.Id);
             }
-        }
-    }
-
-    public class AppException : Exception
-    {
-        public int StatusCode { get; }
-        public string Code { get; }
-
-        public AppException(int statusCode, string code, string message) : base(message)
-        {
-            StatusCode = statusCode;
-            Code = code;
         }
     }
 }

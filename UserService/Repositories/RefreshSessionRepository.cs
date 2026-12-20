@@ -5,6 +5,7 @@ namespace UserService.Data.Repositories
     using Microsoft.EntityFrameworkCore;
     using UserService.Data;
     using UserService.Data.Models;
+    using UserService.Repositories.Interfaces;
 
     public class RefreshSessionRepository : IRefreshSessionRepository
     {

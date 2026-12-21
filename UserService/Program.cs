@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using UserService.Data;
 using UserService.Data.Repositories;
+using UserService.Events;
 using UserService.Repositories.Interfaces;
 using UserService.Services;
 using UserService.Services.Interfaces;
@@ -61,6 +62,8 @@ builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"))
 // Подключаем MassTransit и RabbitMQ 
 builder.Services.AddMassTransit(x =>
 {
+    x.AddConsumer<UserShortRequestConsumer>();
+
     x.UsingRabbitMq((context, cfg) =>
     {
         var host = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
@@ -70,6 +73,13 @@ builder.Services.AddMassTransit(x =>
         var vhost = builder.Configuration["RabbitMQ:VirtualHost"] ?? "/";
 
         cfg.Host($"rabbitmq://{username}:{password}@{host}:{port}/{vhost}");
+
+        cfg.ReceiveEndpoint("user-short", e =>
+        {
+            e.PrefetchCount = 1;
+            e.UseMessageRetry(r => r.Interval(2, TimeSpan.FromSeconds(2)));
+            e.ConfigureConsumer<UserShortRequestConsumer>(context);
+        });
     });
 });
 

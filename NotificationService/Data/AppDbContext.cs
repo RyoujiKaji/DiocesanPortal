@@ -26,14 +26,13 @@ namespace NotificationService.Data
                     .HasDefaultValueSql("gen_random_uuid()::text")
                     .ValueGeneratedOnAdd();
 
-                entity.Property(e => e.DedupeKey).IsRequired().HasMaxLength(200);
-                entity.HasIndex(e => e.DedupeKey).IsUnique();
+                entity.Property(e => e.Id)
+                    .HasMaxLength(36)
+                    .HasDefaultValueSql("gen_random_uuid()::text")
+                    .ValueGeneratedOnAdd();
 
+                entity.Property(e => e.UserId).HasMaxLength(36).IsRequired();
                 entity.Property(e => e.TemplateCode).IsRequired().HasMaxLength(100);
-                entity.Property(e => e.UserId).HasMaxLength(36);
-                entity.Property(e => e.RecipientEmail).IsRequired().HasMaxLength(254);
-                entity.Property(e => e.RecipientName).IsRequired().HasMaxLength(200);
-                entity.Property(e => e.PayloadJson).IsRequired().HasColumnType("jsonb");
                 entity.Property(e => e.Status).IsRequired().HasMaxLength(32);
                 entity.Property(e => e.CreatedAt).IsRequired();
                 entity.Property(e => e.SentAt);

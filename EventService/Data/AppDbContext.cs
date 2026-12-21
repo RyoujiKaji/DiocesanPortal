@@ -12,7 +12,6 @@ namespace EventService.Data
 
         public DbSet<Event> Events => Set<Event>();
         public DbSet<Registration> Registrations => Set<Registration>();
-        public DbSet<UserProjection> UserProjections => Set<UserProjection>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -101,15 +100,6 @@ namespace EventService.Data
                       .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasIndex(r => new { r.EventId, r.Status });
-            });
-
-            modelBuilder.Entity<UserProjection>(entity =>
-            {
-                entity.ToTable("user_projections");
-                entity.HasKey(p => p.UserId);
-                entity.Property(p => p.UserId).HasMaxLength(36).IsRequired();
-                entity.Property(p => p.FullName).HasMaxLength(150).IsRequired();
-                entity.Property(p => p.Email).HasMaxLength(254).IsRequired();
             });
         }
     }

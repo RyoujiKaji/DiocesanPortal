@@ -169,18 +169,6 @@ namespace VolunteerService.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<string>("RecipientEmail")
-                        .IsRequired()
-                        .HasMaxLength(254)
-                        .HasColumnType("character varying(254)")
-                        .HasColumnName("recipient_email");
-
-                    b.Property<string>("RecipientName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("recipient_name");
-
                     b.Property<string>("RewardId")
                         .IsRequired()
                         .HasMaxLength(36)
@@ -216,31 +204,6 @@ namespace VolunteerService.Data.Migrations
                         .HasDatabaseName("ix_reward_requests_user_id");
 
                     b.ToTable("reward_requests", (string)null);
-                });
-
-            modelBuilder.Entity("VolunteerService.Data.Models.UserProjection", b =>
-                {
-                    b.Property<string>("UserId")
-                        .HasMaxLength(36)
-                        .HasColumnType("character varying(36)")
-                        .HasColumnName("user_id");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(254)
-                        .HasColumnType("character varying(254)")
-                        .HasColumnName("email");
-
-                    b.Property<string>("FullName")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)")
-                        .HasColumnName("full_name");
-
-                    b.HasKey("UserId")
-                        .HasName("pk_user_projections");
-
-                    b.ToTable("user_projections", (string)null);
                 });
 
             modelBuilder.Entity("VolunteerService.Data.Models.VolunteerProfile", b =>
@@ -299,6 +262,15 @@ namespace VolunteerService.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_reward_requests_rewards_reward_id");
+
+                    b.HasOne("VolunteerService.Data.Models.VolunteerProfile", "Profile")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reward_requests_volunteer_profiles_user_id");
+
+                    b.Navigation("Profile");
 
                     b.Navigation("Reward");
                 });

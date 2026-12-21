@@ -7,28 +7,26 @@ namespace NotificationService.Events
 {
     public class RegistrationStatusChangedConsumer(
         INotificationJobService jobService,
+        IRequestClient<UserShortRequest> requestClient,
         ILogger<RegistrationStatusChangedConsumer> logger) : IConsumer<RegistrationStatusChanged>
     {
         public async Task Consume(ConsumeContext<RegistrationStatusChanged> context)
         {
             var message = context.Message;
-            var dedupeKey = $"registration-status:{message.RegistrationId}:{message.Status}";
+            var profile = await UserLookup.ResolveAsync(requestClient, message.UserId, context.CancellationToken);
 
             var (subject, body) = EmailTemplates.Render(
                 EmailTemplates.RegistrationStatus,
-                message.RecipientFullName,
+                profile.FullName,
                 eventTitle: message.EventTitle,
                 status: message.Status);
 
             await jobService.ProcessAsync(
-                dedupeKey,
-                EmailTemplates.RegistrationStatus,
                 message.UserId,
-                message.RecipientEmail,
-                message.RecipientFullName,
+                EmailTemplates.RegistrationStatus,
+                profile.Email,
                 subject,
                 body,
-                message,
                 context.CancellationToken);
 
             logger.LogInformation("Processed RegistrationStatusChanged for registration {RegistrationId} status {Status}", message.RegistrationId, message.Status);

@@ -105,9 +105,7 @@ namespace EventService.Services
 
             await transaction.CommitAsync(cancellationToken);
 
-            // Загружаем проекцию пользователя для уведомления, если она есть
-            var projection = await GetProjectionAsync(userId, cancellationToken);
-            await PublishCreatedAsync(registration, ev, projection, cancellationToken);
+            await PublishCreatedAsync(registration, ev, cancellationToken);
 
             return ToDto(registration);
         }
@@ -154,8 +152,7 @@ namespace EventService.Services
             await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            var projection = await GetProjectionAsync(registration.UserId, cancellationToken);
-            await PublishStatusChangedAsync(registration, ev, projection, cancellationToken);
+            await PublishStatusChangedAsync(registration, ev, cancellationToken);
 
             return ToDto(registration);
         }
@@ -263,8 +260,7 @@ namespace EventService.Services
             await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            var projection = await GetProjectionAsync(registration.UserId, cancellationToken);
-            await PublishStatusChangedAsync(registration, ev, projection, cancellationToken);
+            await PublishStatusChangedAsync(registration, ev, cancellationToken);
 
             return ToDto(registration);
         }
@@ -304,9 +300,8 @@ namespace EventService.Services
             await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            var projection = await GetProjectionAsync(registration.UserId, cancellationToken);
             var dto = ToDto(registration);
-            await PublishStatusChangedAsync(registration, ev, projection, cancellationToken);
+            await PublishStatusChangedAsync(registration, ev, cancellationToken);
 
             return dto;
         }
@@ -319,13 +314,6 @@ namespace EventService.Services
             return await _db.Registrations
                 .FromSqlInterpolated($"SELECT * FROM registrations WHERE id = {registrationId} FOR UPDATE")
                 .FirstOrDefaultAsync(cancellationToken);
-        }
-
-        private async Task<UserProjection?> GetProjectionAsync(string userId, CancellationToken cancellationToken)
-        {
-            return await _db.UserProjections
-                .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
         }
 
         private async Task<IReadOnlyList<RegistrationDto>> MapRegistrationsAsync(
@@ -349,7 +337,6 @@ namespace EventService.Services
         private async Task PublishCreatedAsync(
             Registration registration,
             EventModel ev,
-            UserProjection? projection,
             CancellationToken cancellationToken)
         {
             await PublishAsync(
@@ -360,9 +347,7 @@ namespace EventService.Services
                     ev.StartAt,
                     registration.UserId,
                     registration.Role.ToString().ToLowerInvariant(),
-                    registration.Status.ToString().ToLowerInvariant(),
-                    projection?.Email ?? "",
-                    projection?.FullName ?? ""),
+                    registration.Status.ToString().ToLowerInvariant()),
                 "RegistrationCreated",
                 registration.Id,
                 cancellationToken);
@@ -371,7 +356,6 @@ namespace EventService.Services
         private async Task PublishStatusChangedAsync(
             Registration registration,
             EventModel ev,
-            UserProjection? projection,
             CancellationToken cancellationToken)
         {
             await PublishAsync(
@@ -382,9 +366,7 @@ namespace EventService.Services
                     ev.StartAt,
                     registration.UserId,
                     registration.Role.ToString().ToLowerInvariant(),
-                    registration.Status.ToString().ToLowerInvariant(),
-                    projection?.Email ?? "",
-                    projection?.FullName ?? ""),
+                    registration.Status.ToString().ToLowerInvariant()),
                 "RegistrationStatusChanged",
                 registration.Id,
                 cancellationToken);

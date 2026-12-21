@@ -7,11 +7,10 @@ namespace VolunteerService.Data.Models
         public string RewardId { get; set; } = null!;
         public int CostPoints { get; set; }
         public RewardRequestStatus Status { get; set; }
-        public string RecipientEmail { get; set; } = null!;
-        public string RecipientName { get; set; } = null!;
         public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
         public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 
+        public VolunteerProfile Profile { get; set; } = null!;
         public Reward Reward { get; set; } = null!;
         public ICollection<HourTransaction> RelatedTransactions { get; set; } = new List<HourTransaction>();
     }

@@ -14,7 +14,6 @@ namespace VolunteerService.Services
         private readonly IVolunteerProfileRepository _profileRepository;
         private readonly IRewardRepository _rewardRepository;
         private readonly IRewardRequestRepository _requestRepository;
-        private readonly IUserProjectionRepository _userProjectionRepository;
         private readonly IHourTransactionRepository _transactionRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IPublishEndpoint? _publishEndpoint;
@@ -23,7 +22,6 @@ namespace VolunteerService.Services
             IVolunteerProfileRepository profileRepository,
             IRewardRepository rewardRepository,
             IRewardRequestRepository requestRepository,
-            IUserProjectionRepository userProjectionRepository,
             IHourTransactionRepository transactionRepository,
             IUnitOfWork unitOfWork,
             IPublishEndpoint? publishEndpoint = null)
@@ -31,7 +29,6 @@ namespace VolunteerService.Services
             _profileRepository = profileRepository;
             _rewardRepository = rewardRepository;
             _requestRepository = requestRepository;
-            _userProjectionRepository = userProjectionRepository;
             _transactionRepository = transactionRepository;
             _unitOfWork = unitOfWork;
             _publishEndpoint = publishEndpoint;
@@ -165,7 +162,6 @@ namespace VolunteerService.Services
         /// Создаeт заявку на обмен награды и списывает баллы с баланса волонтeра
         /// </summary>
         public async Task<RewardRequestDto> CreateRewardRequestAsync(string userId, string rewardId,
-            string recipientEmail, string recipientName,
             CancellationToken cancellationToken = default)
         {
             var reward = await _rewardRepository.GetByIdAsync(rewardId, cancellationToken);
@@ -214,8 +210,6 @@ namespace VolunteerService.Services
                     RewardId = rewardId,
                     CostPoints = reward.CostPoints,
                     Status = RewardRequestStatus.Pending,
-                    RecipientEmail = recipientEmail,
-                    RecipientName = recipientName,
                     CreatedAt = now,
                     UpdatedAt = now
                 };
@@ -415,15 +409,10 @@ namespace VolunteerService.Services
             IReadOnlyList<RewardRequest> requests,
             CancellationToken cancellationToken)
         {
-            var userIds = requests.Select(r => r.UserId).Distinct().ToList();
-            var projections = await _userProjectionRepository.GetByUserIdsAsync(userIds, cancellationToken);
-            var map = projections.ToDictionary(p => p.UserId);
-            return requests.Select(r => MapRequestDto(r, map.GetValueOrDefault(r.UserId))).ToList();
+            return requests.Select(MapRequestDto).ToList();
         }
 
-        private static RewardRequestDto MapRequestDto(RewardRequest r) => MapRequestDto(r, null);
-
-        private static RewardRequestDto MapRequestDto(RewardRequest r, UserProjection? projection) => new()
+        private static RewardRequestDto MapRequestDto(RewardRequest r) => new()
         {
             Id = r.Id,
             UserId = r.UserId,
@@ -431,9 +420,7 @@ namespace VolunteerService.Services
             CostPoints = r.CostPoints,
             Status = r.Status.ToString().ToLowerInvariant(),
             CreatedAt = r.CreatedAt,
-            UpdatedAt = r.UpdatedAt,
-            UserName = projection?.FullName ?? r.RecipientName,
-            UserEmail = projection?.Email ?? r.RecipientEmail
+            UpdatedAt = r.UpdatedAt
         };
 
         private static RewardDto MapRewardDto(Reward r) => new()
@@ -456,9 +443,7 @@ namespace VolunteerService.Services
                     request.Id,
                     request.UserId,
                     reward.Title,
-                    request.CostPoints,
-                    request.RecipientEmail,
-                    request.RecipientName), cancellationToken);
+                    request.CostPoints), cancellationToken);
             }
             catch
             {
@@ -476,8 +461,6 @@ namespace VolunteerService.Services
                     request.UserId,
                     request.Reward.Title ?? string.Empty,
                     request.CostPoints,
-                    request.RecipientEmail,
-                    request.RecipientName,
                     request.Status.ToString().ToLowerInvariant()), cancellationToken);
             }
             catch

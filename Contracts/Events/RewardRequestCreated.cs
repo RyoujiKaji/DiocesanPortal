@@ -4,7 +4,5 @@ namespace Contracts.Events
         string RewardRequestId,
         string UserId,
         string RewardTitle,
-        int CostPoints,
-        string RecipientEmail,
-        string RecipientFullName);
+        int CostPoints);
 }

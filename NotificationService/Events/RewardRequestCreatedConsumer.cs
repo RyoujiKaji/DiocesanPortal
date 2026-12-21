@@ -7,28 +7,26 @@ namespace NotificationService.Events
 {
     public class RewardRequestCreatedConsumer(
         INotificationJobService jobService,
+        IRequestClient<UserShortRequest> requestClient,
         ILogger<RewardRequestCreatedConsumer> logger) : IConsumer<RewardRequestCreated>
     {
         public async Task Consume(ConsumeContext<RewardRequestCreated> context)
         {
             var message = context.Message;
-            var dedupeKey = $"reward-created:{message.RewardRequestId}";
+            var profile = await UserLookup.ResolveAsync(requestClient, message.UserId, context.CancellationToken);
 
             var (subject, body) = EmailTemplates.Render(
                 EmailTemplates.RewardCreated,
-                message.RecipientFullName,
+                profile.FullName,
                 rewardTitle: message.RewardTitle,
                 costPoints: message.CostPoints);
 
             await jobService.ProcessAsync(
-                dedupeKey,
-                EmailTemplates.RewardCreated,
                 message.UserId,
-                message.RecipientEmail,
-                message.RecipientFullName,
+                EmailTemplates.RewardCreated,
+                profile.Email,
                 subject,
                 body,
-                message,
                 context.CancellationToken);
 
             logger.LogInformation("Processed RewardRequestCreated for reward request {RewardRequestId}", message.RewardRequestId);

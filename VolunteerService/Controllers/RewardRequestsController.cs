@@ -43,11 +43,8 @@ namespace VolunteerService.Controllers
                 return this.ForbiddenResult();
             }
 
-            var recipientEmail = HttpContext.GetClaim("email") ?? string.Empty;
-            var recipientName = HttpContext.GetClaim("name") ?? string.Empty;
-
             var request = await _volunteerService.CreateRewardRequestAsync(
-                userId, input.RewardId, recipientEmail, recipientName, ct);
+                userId, input.RewardId, ct);
 
             return new CreatedResult("", request);
         }

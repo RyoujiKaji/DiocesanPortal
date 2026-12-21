@@ -9,7 +9,5 @@ namespace VolunteerService.Contracts.Responses
         public string Status { get; set; } = null!;
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset UpdatedAt { get; set; }
-        public string? UserName { get; set; }
-        public string? UserEmail { get; set; }
     }
 }

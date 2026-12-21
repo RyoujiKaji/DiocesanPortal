@@ -14,6 +14,13 @@ builder.Services.AddOpenApi();
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
+var rabbitHost = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
+var rabbitPort = int.Parse(builder.Configuration["RabbitMQ:Port"] ?? "5672");
+var rabbitUsername = builder.Configuration["RabbitMQ:Username"] ?? "guest";
+var rabbitPassword = builder.Configuration["RabbitMQ:Password"] ?? "guest";
+var rabbitVhost = builder.Configuration["RabbitMQ:VirtualHost"] ?? "/";
+var userShortAddress = new Uri($"rabbitmq://{rabbitHost}:{rabbitPort}/{rabbitVhost}/user-short");
+
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     options.UseNpgsql(connectionString, npgsqlOptions =>
@@ -27,6 +34,8 @@ builder.Services.AddScoped<INotificationJobService, NotificationJobService>();
 
 builder.Services.AddMassTransit(x =>
 {
+    x.AddRequestClient<UserShortRequest>(userShortAddress);
+
     x.AddConsumer<RegistrationCreatedConsumer>();
     x.AddConsumer<RegistrationStatusChangedConsumer>();
     x.AddConsumer<RewardRequestCreatedConsumer>();
@@ -34,13 +43,7 @@ builder.Services.AddMassTransit(x =>
 
     x.UsingRabbitMq((context, cfg) =>
     {
-        var host = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
-        var port = int.Parse(builder.Configuration["RabbitMQ:Port"] ?? "5672");
-        var username = builder.Configuration["RabbitMQ:Username"] ?? "guest";
-        var password = builder.Configuration["RabbitMQ:Password"] ?? "guest";
-        var vhost = builder.Configuration["RabbitMQ:VirtualHost"] ?? "/";
-
-        cfg.Host($"rabbitmq://{username}:{password}@{host}:{port}/{vhost}");
+        cfg.Host($"rabbitmq://{rabbitUsername}:{rabbitPassword}@{rabbitHost}:{rabbitPort}/{rabbitVhost}");
 
         cfg.ReceiveEndpoint("registration-created", e =>
         {

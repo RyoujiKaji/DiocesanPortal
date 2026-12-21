@@ -25,7 +25,6 @@ namespace VolunteerService.Services.Interfaces
             CancellationToken cancellationToken = default);
 
         Task<RewardRequestDto> CreateRewardRequestAsync(string userId, string rewardId,
-            string recipientEmail, string recipientName,
             CancellationToken cancellationToken = default);
 
         Task<RewardRequestDto> ApproveRewardRequestAsync(string id,

@@ -7,7 +7,5 @@ namespace Contracts.Events
         DateTimeOffset EventStartAt,
         string UserId,
         string Role,
-        string Status,
-        string RecipientEmail,
-        string RecipientFullName);
+        string Status);
 }

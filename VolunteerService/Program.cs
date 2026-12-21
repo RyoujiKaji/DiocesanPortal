@@ -1,7 +1,6 @@
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using VolunteerService.Data;
-using VolunteerService.Events;
 using VolunteerService.Repositories;
 using VolunteerService.Repositories.Interfaces;
 using VolunteerService.Services;
@@ -25,15 +24,12 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IVolunteerProfileRepository, VolunteerProfileRepository>();
 builder.Services.AddScoped<IRewardRepository, RewardRepository>();
 builder.Services.AddScoped<IRewardRequestRepository, RewardRequestRepository>();
-    builder.Services.AddScoped<IUserProjectionRepository, UserProjectionRepository>();
     builder.Services.AddScoped<IHourTransactionRepository, HourTransactionRepository>();
 builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
 builder.Services.AddScoped<IVolunteerService, global::VolunteerService.Services.VolunteerService>();
 
 builder.Services.AddMassTransit(x =>
 {
-    x.AddConsumer<UserChangedConsumer>();
-
     x.UsingRabbitMq((context, cfg) =>
     {
         var host = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
@@ -43,13 +39,6 @@ builder.Services.AddMassTransit(x =>
         var vhost = builder.Configuration["RabbitMQ:VirtualHost"] ?? "/";
 
         cfg.Host($"rabbitmq://{username}:{password}@{host}:{port}/{vhost}");
-
-        cfg.ReceiveEndpoint("volunteer-user-projection", e =>
-        {
-            e.PrefetchCount = 1;
-            e.UseMessageRetry(r => r.Interval(2, TimeSpan.FromSeconds(2)));
-            e.ConfigureConsumer<UserChangedConsumer>(context);
-        });
     });
 });
 

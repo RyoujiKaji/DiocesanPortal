@@ -2,8 +2,7 @@
 {
     public interface INotificationJobService
     {
-        Task ProcessAsync(string dedupeKey, string templateCode, string? userId,
-            string recipientEmail, string recipientName, string subject, string body,
-            object payload, CancellationToken cancellationToken = default);
+        Task ProcessAsync(string userId, string templateCode, string recipientEmail,
+            string subject, string body, CancellationToken cancellationToken = default);
     }
 }

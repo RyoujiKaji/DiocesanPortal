@@ -18,7 +18,7 @@ services:
       retries: 5
 
   rabbitmq:
-    image: rabbitmq:4-management-alpine
+    image: rabbitmq:3-management
     container_name: diocesan_rabbitmq
     restart: unless-stopped
     environment:

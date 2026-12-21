@@ -15,11 +15,12 @@ namespace NotificationService.Events
             var message = context.Message;
             var profile = await UserLookup.ResolveAsync(requestClient, message.UserId, context.CancellationToken);
 
+            var russianStatus = EmailTemplates.StatusToRussian(message.Status);
             var (subject, body) = EmailTemplates.Render(
                 EmailTemplates.RewardStatus,
                 profile.FullName,
                 rewardTitle: message.RewardTitle,
-                status: message.Status);
+                status: russianStatus);
 
             await jobService.ProcessAsync(
                 message.UserId,

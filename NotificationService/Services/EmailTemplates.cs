@@ -19,7 +19,7 @@ namespace NotificationService.Services
 
             return templateCode switch
             {
-                RegistrationCreated => RegistrationCreatedEmail(recipientName!, eventTitle!, startText),
+                RegistrationCreated => RegistrationCreatedEmail(recipientName!, eventTitle!, startText, status),
                 RegistrationStatus => RegistrationStatusEmail(recipientName!, eventTitle!, status!),
                 RewardCreated => RewardCreatedEmail(recipientName!, rewardTitle!, costPoints),
                 RewardStatus => RewardStatusEmail(recipientName!, rewardTitle!, status!),
@@ -27,14 +27,33 @@ namespace NotificationService.Services
             };
         }
 
-        private static (string Subject, string Body) RegistrationCreatedEmail(string recipientName, string eventTitle, string startText)
+        public static string StatusToRussian(string status) => status switch
+        {
+            "pending" => "Ожидает подтверждения",
+            "approved" => "Одобрена",
+            "rejected" => "Отклонена",
+            "fulfilled" => "Выдан",
+            "attended" => "Посетила",
+            "cancelled" => "Отменена",
+            _ => status
+        };
+
+        private static (string Subject, string Body) RegistrationCreatedEmail(string recipientName, string eventTitle, string startText, string? status)
         {
             var subject = $"Регистрация на событие «{eventTitle}»";
+            var russianStatus = status is not null ? StatusToRussian(status) : null;
+            var statusText = russianStatus switch
+            {
+                "Ожидает подтверждения" => "Ожидайте подтверждения.",
+                "Одобрена" => $"Статус вашей заявки: «{russianStatus}».",
+                _ => russianStatus is not null ? $"Статус вашей заявки: «{russianStatus}»." : string.Empty
+            };
             var body = $$"""
                 Здравствуйте, {{recipientName}}!
 
-                Вы зарегистрированы на событие «{{eventTitle}}».
+                Вы подали заявку на мероприятие «{{eventTitle}}».
                 Начало: {{startText}}.
+                {{statusText}}
 
                 С уважением,
                 Епархиальный портал
@@ -48,7 +67,7 @@ namespace NotificationService.Services
             var body = $$"""
                 Здравствуйте, {{recipientName}}!
 
-                Статус вашей заявки на событие «{{eventTitle}}» изменён на: {{status}}.
+                Статус вашей заявки на событие «{{eventTitle}}» изменён на: «{{status}}».
 
                 С уважением,
                 Епархиальный портал
@@ -76,7 +95,7 @@ namespace NotificationService.Services
             var body = $$"""
                 Здравствуйте, {{recipientName}}!
 
-                Статус вашей заявки на награду «{{rewardTitle}}» изменён на: {{status}}.
+                Статус вашей заявки на награду «{{rewardTitle}}» изменён на: «{{status}}».
 
                 С уважением,
                 Епархиальный портал

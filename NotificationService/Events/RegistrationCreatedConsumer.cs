@@ -19,7 +19,8 @@ namespace NotificationService.Events
                 EmailTemplates.RegistrationCreated,
                 profile.FullName,
                 eventTitle: message.EventTitle,
-                eventStartAt: message.EventStartAt);
+                eventStartAt: message.EventStartAt,
+                status: message.Status);
 
             await jobService.ProcessAsync(
                 message.UserId,

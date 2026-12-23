@@ -3,13 +3,13 @@ using Microsoft.EntityFrameworkCore;
 using VolunteerService.Data;
 using VolunteerService.Repositories;
 using VolunteerService.Repositories.Interfaces;
-using VolunteerService.Services;
 using VolunteerService.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found");
@@ -58,7 +58,14 @@ builder.Services.AddControllers()
 
 var app = builder.Build();
 
-app.UseHttpsRedirection();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "User Service API");
+    });
+}
 
 app.MapControllers();
 

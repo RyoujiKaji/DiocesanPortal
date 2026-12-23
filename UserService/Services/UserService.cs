@@ -2,7 +2,6 @@ using MassTransit;
 using UserService.Contracts.Requests;
 using UserService.Contracts.Responses;
 using UserService.Data.Models;
-using Contracts.Events;
 using UserService.Services.Interfaces;
 using UserService.Repositories.Interfaces;
 using UserService.Common;
@@ -13,19 +12,13 @@ namespace UserService.Services
     {
         private readonly IUserRepository _userRepository;
         private readonly IUnitOfWork _unitOfWork;
-        private readonly ILogger<UserService> _logger;
-        private readonly IPublishEndpoint? _publishEndpoint;
 
         public UserService(
             IUserRepository userRepository,
-            IUnitOfWork unitOfWork,
-            ILogger<UserService> logger,
-            IPublishEndpoint? publishEndpoint = null)
+            IUnitOfWork unitOfWork)
         {
             _userRepository = userRepository;
             _unitOfWork = unitOfWork;
-            _logger = logger;
-            _publishEndpoint = publishEndpoint;
         }
 
         public async Task<UserDto> GetMeAsync(string userId, CancellationToken cancellationToken = default)
@@ -88,8 +81,6 @@ namespace UserService.Services
             await _userRepository.UpdateAsync(user, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            await UserLogic.PublishUserChangedAsync(_publishEndpoint, _logger, user, cancellationToken);
-
             return UserLogic.MapToDto(user);
         }
 
@@ -132,8 +123,6 @@ namespace UserService.Services
 
                 var refreshed = await _userRepository.GetByIdAsync(userId, cancellationToken)
                     ?? throw new AppException(404, "NOT_FOUND", "User not found after upgrade");
-
-                await UserLogic.PublishUserChangedAsync(_publishEndpoint, _logger, refreshed, cancellationToken);
 
                 return UserLogic.MapToDto(refreshed);
             }

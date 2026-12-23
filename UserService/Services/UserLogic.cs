@@ -1,7 +1,4 @@
 using System.Text.RegularExpressions;
-using Contracts.Events;
-using MassTransit;
-using Microsoft.Extensions.Logging;
 using UserService.Contracts.Responses;
 using UserService.Data.Models;
 using UserService.Common;
@@ -96,27 +93,6 @@ namespace UserService.Services
                 {
                     throw new AppException(400, "VALIDATION_ERROR", $"Age must be between {minAge} and 100 years");
                 }
-            }
-        }
-
-        public static async Task PublishUserChangedAsync(
-            IPublishEndpoint? publishEndpoint,
-            ILogger logger,
-            BaseUser user,
-            CancellationToken cancellationToken)
-        {
-            if (publishEndpoint == null) return;
-
-            try
-            {
-                await publishEndpoint.Publish(new UserChanged(
-                    user.Id,
-                    user.FullName,
-                    user.Email), cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Failed to publish UserChanged event for user {UserId}", user.Id);
             }
         }
     }

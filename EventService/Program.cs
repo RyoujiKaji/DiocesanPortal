@@ -2,7 +2,6 @@ using EventService.Data;
 using EventService.Services.Interfaces;
 using EventService.Services;
 using MassTransit;
-using Microsoft.AspNetCore.Mvc;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +15,7 @@ builder.Services.AddControllers()
             System.Text.Json.JsonNamingPolicy.SnakeCaseLower));
     });
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
@@ -48,11 +48,12 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "User Service API");
+    });
 }
-
-app.UseHttpsRedirection();
-app.UseAuthorization();
 
 app.MapControllers();
 

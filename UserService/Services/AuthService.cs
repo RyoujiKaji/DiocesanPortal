@@ -20,25 +20,19 @@ namespace UserService.Services
         private readonly IUnitOfWork _unitOfWork;
         private readonly IPasswordHasher _passwordHasher;
         private readonly JwtTokenGenerator _jwtTokenGenerator;
-        private readonly ILogger<AuthService> _logger;
-        private readonly IPublishEndpoint? _publishEndpoint;
 
         public AuthService(
             IUserRepository userRepository,
             IRefreshSessionRepository refreshSessionRepository,
             IUnitOfWork unitOfWork,
             IPasswordHasher passwordHasher,
-            JwtTokenGenerator jwtTokenGenerator,
-            ILogger<AuthService> logger,
-            IPublishEndpoint? publishEndpoint = null)
+            JwtTokenGenerator jwtTokenGenerator)
         {
             _userRepository = userRepository;
             _refreshSessionRepository = refreshSessionRepository;
             _unitOfWork = unitOfWork;
             _passwordHasher = passwordHasher;
             _jwtTokenGenerator = jwtTokenGenerator;
-            _logger = logger;
-            _publishEndpoint = publishEndpoint;
         }
 
         public async Task<AuthResult> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
@@ -109,8 +103,6 @@ namespace UserService.Services
 
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
                 await _unitOfWork.CommitTransactionAsync(cancellationToken);
-
-                await UserLogic.PublishUserChangedAsync(_publishEndpoint, _logger, user, cancellationToken);
 
                 var (accessToken, expiresAt) = _jwtTokenGenerator.GenerateAccessToken(user);
 

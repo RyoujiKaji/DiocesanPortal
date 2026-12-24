@@ -141,5 +141,20 @@ namespace EventService.Controllers
                 return this.ProblemFromAppException(ex);
             }
         }
+        [HttpGet("by-slug/{slug}")]
+        [ProducesResponseType(typeof(PublicEventDto), 200)]
+        [ProducesResponseType(typeof(ProblemDetails), 404)]
+        public async Task<IActionResult> GetBySlug(string slug, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await _eventService.GetBySlugAsync(slug, cancellationToken));
+            }
+            catch (AppException ex)
+            {
+                Response.StatusCode = ex.StatusCode;
+                return this.ProblemFromAppException(ex);
+            }
+        }
     }
 }
